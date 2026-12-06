@@ -104,18 +104,18 @@ func _create_foundation() -> void:
 
 func _create_stairs() -> void:
 	var step_count := 4
-	var step_depth := 0.65
-	var step_height := 0.15
+	var step_depth := 0.7
+	var step_height := 0.1
 
 	for i in range(step_count):
 		var height := step_height * float(i + 1)
-		var z_position := 3.5 + step_depth * float(i)
+		var z_position := 4.1 - step_depth * float(i)
 
 		_create_box(
 			self,
 			"EntranceStep_%d" % i,
 			Vector3(0, 0.25 + height / 2.0, z_position),
-			Vector3(3.0, height, step_depth),
+			Vector3(2.2, height, step_depth),
 			dark_stone_material
 		)
 
