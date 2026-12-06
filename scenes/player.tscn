@@ -1,4 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_Player"]
 radius = 0.4
@@ -17,6 +19,7 @@ radius = 0.28
 height = 0.56
 
 [node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_player")
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.9, 0)
