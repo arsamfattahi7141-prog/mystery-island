@@ -33,11 +33,13 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android --project-name mystery_island --org com.avajlab build_project
 
-      - name: Copy game source
+      - name: Copy game source and icon
         run: |
           cp pubspec.yaml build_project/pubspec.yaml
           rm -rf build_project/lib
           cp -R lib build_project/lib
+          mkdir -p build_project/assets
+          cp hengam_icon.png build_project/assets/hengam_icon.png
 
       - name: Set Android app name
         run: |
@@ -46,6 +48,10 @@ jobs:
       - name: Get dependencies
         working-directory: build_project
         run: flutter pub get
+
+      - name: Generate app icons
+        working-directory: build_project
+        run: dart run flutter_launcher_icons
 
       - name: Build APK
         working-directory: build_project
