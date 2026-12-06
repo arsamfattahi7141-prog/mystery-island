@@ -46,7 +46,87 @@ class GameScreen extends StatelessWidget {
                       child: SizedBox(
                         width: portraitWidth,
                         height: portraitHeight,
-                        child: GameWidget(game: game),
+                        child: GameWidget(
+                          game: game,
+                          backgroundBuilder: (context) {
+                            return const ColoredBox(
+                              color: Color(0xFF075C68),
+                              child: Center(
+                                child: Text(
+                                  'در حال آماده‌سازی محیط بازی...',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          loadingBuilder: (context) {
+                            return const ColoredBox(
+                              color: Color(0xFF075C68),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CircularProgressIndicator(
+                                      color: Colors.white,
+                                    ),
+                                    SizedBox(height: 14),
+                                    Text(
+                                      'در حال بارگذاری بازی...',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error) {
+                            return ColoredBox(
+                              color: const Color(0xFF301D1D),
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.error_outline,
+                                          color: Colors.redAccent,
+                                          size: 48,
+                                        ),
+                                        const SizedBox(height: 14),
+                                        const Text(
+                                          'خطا در اجرای محیط بازی',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 19,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        SelectableText(
+                                          error.toString(),
+                                          style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
