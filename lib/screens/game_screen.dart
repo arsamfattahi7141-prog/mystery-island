@@ -2,6 +2,7 @@ import 'package:flame/camera.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../game/mystery_island_game.dart';
 
@@ -17,8 +18,19 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen>
+    with SingleTickerProviderStateMixin {
   MysteryIslandGame get game => widget.game;
+
+  late final Ticker _joystickTicker;
+
+  Offset _joystickDirection = Offset.zero;
+  Duration _lastTick = Duration.zero;
+
+  static const double _joystickSize = 132;
+  static const double _joystickRadius = 43;
+  static const double _thumbRadius = 24;
+  static const double _movementSpeed = 250;
 
   @override
   void initState() {
@@ -27,6 +39,70 @@ class _GameScreenState extends State<GameScreen> {
     game.camera.viewport = FixedResolutionViewport(
       resolution: Vector2(390, 844),
     );
+
+    _joystickTicker = createTicker(_onJoystickTick);
+  }
+
+  @override
+  void dispose() {
+    _joystickTicker.dispose();
+    super.dispose();
+  }
+
+  void _onJoystickTick(Duration elapsed) {
+    if (_joystickDirection == Offset.zero) {
+      return;
+    }
+
+    final dt = (elapsed - _lastTick).inMicroseconds / 1000000;
+    _lastTick = elapsed;
+
+    if (dt <= 0 || dt > 0.1) return;
+
+    game.movePlayer(
+      Offset(
+        _joystickDirection.dy * _movementSpeed * dt,
+        -_joystickDirection.dx * _movementSpeed * dt,
+      ),
+    );
+  }
+
+  void _updateJoystick(Offset localPosition) {
+    const center = Offset(
+      _joystickSize / 2,
+      _joystickSize / 2,
+    );
+
+    final difference = localPosition - center;
+    final distance = difference.distance;
+
+    if (distance < 5) {
+      _joystickDirection = Offset.zero;
+      return;
+    }
+
+    final limitedDistance = distance.clamp(
+      0.0,
+      _joystickRadius,
+    );
+
+    _joystickDirection =
+        difference / distance * (limitedDistance / _joystickRadius);
+
+    if (!_joystickTicker.isActive) {
+      _lastTick = Duration.zero;
+      _joystickTicker.start();
+    }
+  }
+
+  void _releaseJoystick() {
+    _joystickDirection = Offset.zero;
+
+    if (_joystickTicker.isActive) {
+      _joystickTicker.stop();
+    }
+
+    _lastTick = Duration.zero;
   }
 
   void _moveToPortal() {
@@ -34,6 +110,100 @@ class _GameScreenState extends State<GameScreen> {
     final dy = 175 - game.targetPlayer.dy;
 
     game.movePlayer(Offset(dx, dy));
+  }
+
+  Widget _buildJoystick() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanDown: (details) {
+        _updateJoystick(details.localPosition);
+      },
+      onPanUpdate: (details) {
+        _updateJoystick(details.localPosition);
+      },
+      onPanEnd: (_) => _releaseJoystick(),
+      onPanCancel: _releaseJoystick,
+      child: SizedBox(
+        width: _joystickSize,
+        height: _joystickSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: _joystickSize,
+              height: _joystickSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF344C43).withValues(alpha: 0.72),
+                    const Color(0xFF172B27).withValues(alpha: 0.88),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.24),
+                  width: 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 14,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+            ),
+
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  width: 1,
+                ),
+              ),
+            ),
+
+            Positioned(
+              left: _joystickSize / 2 -
+                  _thumbRadius +
+                  _joystickDirection.dx * _joystickRadius,
+              top: _joystickSize / 2 -
+                  _thumbRadius +
+                  _joystickDirection.dy * _joystickRadius,
+              child: Container(
+                width: _thumbRadius * 2,
+                height: _thumbRadius * 2,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFFE2E9D9),
+                      Color(0xFF8DA68D),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -361,23 +531,35 @@ class _GameScreenState extends State<GameScreen> {
               ),
 
               Positioned(
-                bottom: 18,
-                left: 20,
+                bottom: 14,
+                left: 14,
                 child: SafeArea(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xCC172B27),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'برای حرکت، روی صفحه بکش',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
+                  child: _buildJoystick(),
+                ),
+              ),
+
+              Positioned(
+                bottom: 18,
+                left: 160,
+                right: 160,
+                child: SafeArea(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC172B27),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'برای حرکت از جوی‌استیک استفاده کن',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ),
