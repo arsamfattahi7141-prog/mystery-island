@@ -228,8 +228,8 @@ class GameScreen extends StatelessWidget {
   void _moveToPortal() {
     if (game.size.x <= 0 || game.size.y <= 0) return;
 
-    final dx = (195 - game.targetPlayer.dx) * game.size.x / 390;
-    final dy = (175 - game.targetPlayer.dy) * game.size.y / 844;
+    final dx = 195 - game.targetPlayer.dx;
+    final dy = 175 - game.targetPlayer.dy;
 
     game.movePlayer(Offset(dx, dy));
   }
@@ -239,11 +239,36 @@ class GameScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          GestureDetector(
-            onPanUpdate: (details) {
-              game.movePlayer(details.delta);
-            },
-            child: GameWidget(game: game),
+          // نقشه عمودی بازی در قاب افقی چرخانده می‌شود.
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final portraitWidth = constraints.maxHeight;
+                final portraitHeight = constraints.maxWidth;
+
+                return GestureDetector(
+                  onPanUpdate: (details) {
+                    // تبدیل حرکت انگشت از مختصات افقی به مختصات بازی
+                    game.movePlayer(
+                      Offset(
+                        details.delta.dy,
+                        -details.delta.dx,
+                      ),
+                    );
+                  },
+                  child: Center(
+                    child: RotatedBox(
+                      quarterTurns: 1,
+                      child: SizedBox(
+                        width: portraitWidth,
+                        height: portraitHeight,
+                        child: GameWidget(game: game),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
 
           // پنل منابع
