@@ -1,3 +1,4 @@
+
 extends Node3D
 
 var stone_material: StandardMaterial3D
@@ -35,18 +36,63 @@ func _create_box(
 	material: Material,
 	rotation_y: float = 0.0
 ) -> MeshInstance3D:
+	var body := StaticBody3D.new()
+	body.name = object_name + "_Body"
+	body.position = position
+	body.rotation.y = rotation_y
+	body.collision_layer = 1
+	body.collision_mask = 1
+	parent.add_child(body)
+
 	var object := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 
 	mesh.size = box_size
 	object.name = object_name
 	object.mesh = mesh
-	object.position = position
-	object.rotation.y = rotation_y
 	object.material_override = material
+	body.add_child(object)
 
-	parent.add_child(object)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box_size
+	collision.shape = shape
+	body.add_child(collision)
+
 	return object
+
+
+func _create_pillar(
+	object_name: String,
+	position: Vector3,
+	index: int
+) -> void:
+	var body := StaticBody3D.new()
+	body.name = object_name + "_Body"
+	body.position = position
+	body.collision_layer = 1
+	body.collision_mask = 1
+	add_child(body)
+
+	var pillar := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+
+	mesh.top_radius = 0.35
+	mesh.bottom_radius = 0.45
+	mesh.height = 3.2
+	mesh.radial_segments = 8
+
+	pillar.name = object_name
+	pillar.mesh = mesh
+	pillar.material_override = stone_material
+	body.add_child(pillar)
+
+	var collision := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.45
+	shape.height = 3.2
+	collision.shape = shape
+	body.add_child(collision)
 
 
 func _create_foundation() -> void:
@@ -76,19 +122,11 @@ func _create_pillars() -> void:
 	]
 
 	for i in range(positions.size()):
-		var pillar := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-
-		mesh.top_radius = 0.35
-		mesh.bottom_radius = 0.45
-		mesh.height = 3.2
-		mesh.radial_segments = 8
-
-		pillar.name = "AncientPillar_%d" % i
-		pillar.mesh = mesh
-		pillar.position = positions[i]
-		pillar.material_override = stone_material
-		add_child(pillar)
+		_create_pillar(
+			"AncientPillar_%d" % i,
+			positions[i],
+			i
+		)
 
 		_create_box(
 			self,
