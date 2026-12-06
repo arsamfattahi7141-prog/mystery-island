@@ -11,6 +11,7 @@ class MysteryIslandGame extends FlameGame {
 
   final ValueNotifier<int> wood = ValueNotifier(0);
   final ValueNotifier<int> stone = ValueNotifier(0);
+  final ValueNotifier<int> crystal = ValueNotifier(0);
   final ValueNotifier<String?> message = ValueNotifier(null);
 
   final ValueNotifier<String> missionText =
@@ -29,6 +30,7 @@ class MysteryIslandGame extends FlameGame {
   bool campfireBuilt = false;
   bool ruinsInspected = false;
   bool hiddenIslandEntered = false;
+  bool crystalCollected = false;
 
   bool _wasNearRuins = false;
   bool _wasNearGate = false;
@@ -46,6 +48,8 @@ class MysteryIslandGame extends FlameGame {
 
   static const double dayLength = 240.0;
   double get dayPhase => (elapsed % dayLength) / dayLength;
+
+  static const Offset _crystalPosition = Offset(195, 500);
 
   @override
   Color backgroundColor() => const Color(0xFF075C68);
@@ -70,12 +74,14 @@ class MysteryIslandGame extends FlameGame {
 
         wood.value = (data['wood'] as num?)?.toInt() ?? 0;
         stone.value = (data['stone'] as num?)?.toInt() ?? 0;
+        crystal.value = (data['crystal'] as num?)?.toInt() ?? 0;
 
         woodCollected = data['woodCollected'] == true;
         stoneCollected = data['stoneCollected'] == true;
         cabinBuilt = data['cabinBuilt'] == true;
         campfireBuilt = data['campfireBuilt'] == true;
         ruinsInspected = data['ruinsInspected'] == true;
+        crystalCollected = data['crystalCollected'] == true;
 
         northernClueFound.value = ruinsInspected;
         hiddenIslandEntered = data['hiddenIslandEntered'] == true;
@@ -122,12 +128,14 @@ class MysteryIslandGame extends FlameGame {
       final data = <String, dynamic>{
         'wood': wood.value,
         'stone': stone.value,
+        'crystal': crystal.value,
         'woodCollected': woodCollected,
         'stoneCollected': stoneCollected,
         'cabinBuilt': cabinBuilt,
         'campfireBuilt': campfireBuilt,
         'ruinsInspected': ruinsInspected,
         'hiddenIslandEntered': hiddenIslandEntered,
+        'crystalCollected': crystalCollected,
         'playerX': player.dx,
         'playerY': player.dy,
         'elapsed': elapsed,
@@ -261,13 +269,18 @@ class MysteryIslandGame extends FlameGame {
   }
 
   // -----------------------------
-  // مأموریت
+  // مأموریت‌ها
   // -----------------------------
 
   void _updateMission() {
     if (hiddenIslandEntered) {
-      missionProgress.value = 3;
-      missionText.value = 'مأموریت: کشف جزیره پنهان';
+      if (crystalCollected) {
+        missionProgress.value = 3;
+        missionText.value = 'مأموریت: کریستال باستانی پیدا شد!';
+      } else {
+        missionProgress.value = 2;
+        missionText.value = 'مأموریت: پیدا کردن کریستال باستانی';
+      }
       return;
     }
 
@@ -361,7 +374,6 @@ class MysteryIslandGame extends FlameGame {
     final nearGate = _distance(player, gatePosition) < 38;
 
     if (nearGate && !_wasNearGate) {
-      _showMessage('دروازه باستانی فعال شد...');
       hiddenIslandEntered = true;
       player = const Offset(195, 665);
       targetPlayer = player;
@@ -395,12 +407,29 @@ class MysteryIslandGame extends FlameGame {
   }
 
   // -----------------------------
-  // جمع‌آوری منابع
+  // جمع‌آوری منابع و کریستال
   // -----------------------------
 
   void collectNearby() {
     if (hiddenIslandEntered) {
-      _showMessage('این منطقه هنوز منابع قابل جمع‌آوری ندارد');
+      if (!crystalCollected &&
+          _distance(targetPlayer, _crystalPosition) < 75) {
+        crystalCollected = true;
+        crystal.value += 1;
+
+        _updateMission();
+        _markDirty();
+
+        _showMessage('کریستال باستانی به دست آمد!');
+        messageTimer = 5.0;
+        return;
+      }
+
+      if (crystalCollected) {
+        _showMessage('کریستال باستانی را قبلاً برداشته‌ای');
+      } else {
+        _showMessage('به کریستال درخشان نزدیک‌تر شو');
+      }
       return;
     }
 
@@ -811,8 +840,6 @@ class MysteryIslandGame extends FlameGame {
     }
   }
 
-  // مسیر نورانی میان خرابه‌ها و دروازه
-
   void _drawHiddenPath(Canvas canvas) {
     if (!ruinsInspected) return;
 
@@ -835,7 +862,7 @@ class MysteryIslandGame extends FlameGame {
         ..color = const Color(0xFF7CFFF0).withValues(alpha: 0.8)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
-      );
+    );
 
     for (int i = 0; i < 7; i++) {
       final t = i / 6;
@@ -858,8 +885,6 @@ class MysteryIslandGame extends FlameGame {
       );
     }
   }
-
-  // دروازه باستانی و انیمیشن نور
 
   void _drawGate(Canvas canvas) {
     if (!ruinsInspected) return;
@@ -1181,6 +1206,13 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF8FFFF0),
     );
 
+    // کریستال باستانی
+    if (!crystalCollected) {
+      _drawAncientCrystal(canvas);
+    } else {
+      _drawCrystalBase(canvas);
+    }
+
     // دروازه بازگشت
     final returnGlow = Paint()
       ..color = const Color(0xFF46E9D5).withValues(alpha: 0.22)
@@ -1208,6 +1240,105 @@ class MysteryIslandGame extends FlameGame {
       );
     }
 
+    _drawHiddenIslandText(canvas);
+  }
+
+  void _drawAncientCrystal(Canvas canvas) {
+    final pulse = 1 + math.sin(elapsed * 3.5) * 0.12;
+
+    final glow = Paint()
+      ..color = const Color(0xFF63F5FF).withValues(alpha: 0.30)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22);
+
+    canvas.drawCircle(
+      _crystalPosition,
+      35 * pulse,
+      glow,
+    );
+
+    final shadow = Paint()
+      ..color = const Color(0xFF031C29).withValues(alpha: 0.5);
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: _crystalPosition.translate(0, 19),
+        width: 43,
+        height: 12,
+      ),
+      shadow,
+    );
+
+    final crystalPath = Path()
+      ..moveTo(195, 464)
+      ..lineTo(211, 490)
+      ..lineTo(205, 525)
+      ..lineTo(185, 525)
+      ..lineTo(179, 490)
+      ..close();
+
+    canvas.drawPath(
+      crystalPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFE6FFFF),
+            Color(0xFF65F2EE),
+            Color(0xFF168DBB),
+          ],
+        ).createShader(const Rect.fromLTWH(179, 464, 32, 61)),
+    );
+
+    canvas.drawPath(
+      crystalPath,
+      Paint()
+        ..color = const Color(0xFFBFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+
+    canvas.drawLine(
+      const Offset(195, 469),
+      const Offset(195, 520),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.7)
+        ..strokeWidth = 2,
+    );
+
+    for (int i = 0; i < 5; i++) {
+      final angle = elapsed * 1.5 + i * math.pi * 2 / 5;
+      final x = 195 + math.cos(angle) * 29;
+      final y = 496 + math.sin(angle) * 29;
+
+      canvas.drawCircle(
+        Offset(x, y),
+        2.2,
+        Paint()..color = const Color(0xFFBFFFFF),
+      );
+    }
+  }
+
+  void _drawCrystalBase(Canvas canvas) {
+    canvas.drawCircle(
+      _crystalPosition,
+      22,
+      Paint()
+        ..color = const Color(0xFF65E8E0).withValues(alpha: 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: _crystalPosition.translate(0, 15),
+        width: 36,
+        height: 10,
+      ),
+      Paint()..color = const Color(0xFF527C75),
+    );
+  }
+
+  void _drawHiddenIslandText(Canvas canvas) {
     final titlePainter = TextPainter(
       text: const TextSpan(
         text: 'THE HIDDEN ISLAND',
@@ -1226,10 +1357,14 @@ class MysteryIslandGame extends FlameGame {
       Offset((390 - titlePainter.width) / 2, 95),
     );
 
+    final subtitle = crystalCollected
+        ? 'کریستال باستانی کشف شد'
+        : 'کریستال باستانی را در مرکز جزیره پیدا کن';
+
     final subtitlePainter = TextPainter(
-      text: const TextSpan(
-        text: 'رازهای این سرزمین هنوز کشف نشده‌اند',
-        style: TextStyle(
+      text: TextSpan(
+        text: subtitle,
+        style: const TextStyle(
           color: Colors.white70,
           fontSize: 11,
         ),
@@ -1242,7 +1377,6 @@ class MysteryIslandGame extends FlameGame {
       Offset((390 - subtitlePainter.width) / 2, 115),
     );
 
-    // راهنمای بازگشت
     final hintPainter = TextPainter(
       text: const TextSpan(
         text: 'برای بازگشت، به دروازه نورانی شمال برو',
