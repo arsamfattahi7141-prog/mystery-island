@@ -1,10 +1,52 @@
 
+import 'dart:math' as math;
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 class MysteryIslandGame extends FlameGame {
+  final ValueNotifier<int> wood = ValueNotifier(0);
+  final ValueNotifier<int> stone = ValueNotifier(0);
+
+  Offset player = const Offset(196, 470);
+
+  bool woodCollected = false;
+  bool stoneCollected = false;
+
   @override
   Color backgroundColor() => const Color(0xFF087F8C);
+
+  void movePlayer(Offset delta) {
+    if (size.x <= 0 || size.y <= 0) return;
+
+    final dx = delta.dx * 390 / size.x;
+    final dy = delta.dy * 844 / size.y;
+
+    player = Offset(
+      (player.dx + dx).clamp(48.0, 342.0),
+      (player.dy + dy).clamp(155.0, 700.0),
+    );
+  }
+
+  void collectNearby() {
+    if (!woodCollected &&
+        _distance(player, const Offset(130, 610)) < 65) {
+      woodCollected = true;
+      wood.value += 3;
+    }
+
+    if (!stoneCollected &&
+        _distance(player, const Offset(305, 535)) < 65) {
+      stoneCollected = true;
+      stone.value += 2;
+    }
+  }
+
+  double _distance(Offset a, Offset b) {
+    return math.sqrt(
+      math.pow(a.dx - b.dx, 2) +
+      math.pow(a.dy - b.dy, 2),
+    );
+  }
 
   @override
   void render(Canvas canvas) {
@@ -26,7 +68,6 @@ class MysteryIslandGame extends FlameGame {
       water,
     );
 
-    // Ocean waves
     for (int i = 0; i < 13; i++) {
       final y = 55.0 + i * 58;
       canvas.drawArc(
@@ -38,7 +79,6 @@ class MysteryIslandGame extends FlameGame {
       );
     }
 
-    // Island shadow
     final shadow = Paint()
       ..color = const Color(0xFF064B50).withValues(alpha: 0.45);
 
@@ -47,7 +87,6 @@ class MysteryIslandGame extends FlameGame {
       shadow,
     );
 
-    // Sandy beach
     final beach = Path()
       ..moveTo(195, 100)
       ..cubicTo(325, 90, 385, 205, 378, 405)
@@ -61,7 +100,6 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFFE9C98A),
     );
 
-    // Green island
     final land = Path()
       ..moveTo(190, 133)
       ..cubicTo(300, 115, 357, 225, 350, 405)
@@ -75,7 +113,6 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF397D45),
     );
 
-    // Grass highlights
     final grass = Paint()
       ..color = const Color(0xFF64A84F).withValues(alpha: 0.65);
 
@@ -88,7 +125,6 @@ class MysteryIslandGame extends FlameGame {
       grass,
     );
 
-    // Forest trees
     _drawTree(canvas, 100, 230, 1.0);
     _drawTree(canvas, 155, 190, 1.15);
     _drawTree(canvas, 245, 210, 1.0);
@@ -100,7 +136,7 @@ class MysteryIslandGame extends FlameGame {
     _drawTree(canvas, 185, 660, 0.8);
 
     // Ancient ruins
-    final stone = Paint()..color = const Color(0xFFAAA58D);
+    final stonePaint = Paint()..color = const Color(0xFFAAA58D);
     final darkStone = Paint()..color = const Color(0xFF777968);
 
     canvas.drawRRect(
@@ -113,43 +149,43 @@ class MysteryIslandGame extends FlameGame {
 
     canvas.drawRect(
       const Rect.fromLTWH(215, 305, 15, 80),
-      stone,
+      stonePaint,
     );
     canvas.drawRect(
       const Rect.fromLTWH(270, 305, 15, 80),
-      stone,
+      stonePaint,
     );
     canvas.drawRect(
       const Rect.fromLTWH(210, 300, 80, 13),
-      stone,
+      stonePaint,
     );
 
-    // Rocks
-    final rock = Paint()..color = const Color(0xFF777F78);
+    // Collectible resources
+    if (!woodCollected) {
+      _drawWood(canvas, 130, 610);
+    }
 
-    canvas.drawOval(
-      const Rect.fromLTWH(65, 475, 27, 19),
-      rock,
-    );
-    canvas.drawOval(
-      const Rect.fromLTWH(305, 535, 32, 22),
-      rock,
-    );
-    canvas.drawOval(
-      const Rect.fromLTWH(160, 445, 23, 16),
-      rock,
-    );
+    if (!stoneCollected) {
+      _drawRock(canvas, 305, 535);
+    }
+
+    _drawRock(canvas, 65, 475);
+    _drawRock(canvas, 160, 445);
 
     // Player shadow
     canvas.drawOval(
-      const Rect.fromLTWH(177, 470, 38, 13),
+      Rect.fromCenter(
+        center: Offset(player.dx, player.dy + 15),
+        width: 38,
+        height: 13,
+      ),
       Paint()..color = const Color(0xFF183C32),
     );
 
     // Player body
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(183, 450, 27, 35),
+        Rect.fromLTWH(player.dx - 13, player.dy - 20, 27, 35),
         const Radius.circular(9),
       ),
       Paint()..color = const Color(0xFF263B59),
@@ -157,14 +193,14 @@ class MysteryIslandGame extends FlameGame {
 
     // Player head
     canvas.drawCircle(
-      const Offset(196, 444),
+      Offset(player.dx, player.dy - 26),
       13,
       Paint()..color = const Color(0xFFE9B98A),
     );
 
-    // Player hair
+    // Hair
     canvas.drawArc(
-      const Rect.fromLTWH(183, 430, 26, 22),
+      Rect.fromLTWH(player.dx - 13, player.dy - 40, 26, 22),
       3.14,
       3.14,
       false,
@@ -208,5 +244,41 @@ class MysteryIslandGame extends FlameGame {
     );
 
     canvas.restore();
+  }
+
+  void _drawWood(Canvas canvas, double x, double y) {
+    final paint = Paint()..color = const Color(0xFF9B5B2C);
+
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.rotate(-0.3);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-19, -6, 38, 12),
+        const Radius.circular(5),
+      ),
+      paint,
+    );
+
+    canvas.drawCircle(
+      const Offset(-17, 0),
+      6,
+      Paint()..color = const Color(0xFFD49A5B),
+    );
+
+    canvas.restore();
+  }
+
+  void _drawRock(Canvas canvas, double x, double y) {
+    canvas.drawOval(
+      Rect.fromLTWH(x - 15, y - 10, 30, 20),
+      Paint()..color = const Color(0xFF929A91),
+    );
+
+    canvas.drawOval(
+      Rect.fromLTWH(x - 8, y - 9, 12, 7),
+      Paint()..color = const Color(0xFFBEC5B8),
+    );
   }
 }
