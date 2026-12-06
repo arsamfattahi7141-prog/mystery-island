@@ -1,4 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -17,6 +19,9 @@ roughness = 0.25
 [sub_resource type="PlaneMesh" id="IslandMesh"]
 size = Vector2(35, 35)
 
+[sub_resource type="BoxShape3D" id="IslandCollision"]
+size = Vector3(35, 1, 35)
+
 [node name="HENGAM" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -32,11 +37,15 @@ position = Vector3(0, -0.5, 0)
 mesh = SubResource("WaterMesh")
 surface_material_override/0 = SubResource("WaterMaterial")
 
-[node name="IslandBase" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, 0)
+[node name="Island" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.25, 0)
+
+[node name="IslandMesh" type="MeshInstance3D" parent="Island"]
+position = Vector3(0, 0.5, 0)
 mesh = SubResource("IslandMesh")
 
-[node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 12, 18)
-rotation = Vector3(-0.55, 0, 0)
-current = true
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Island"]
+shape = SubResource("IslandCollision")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector3(0, 0.3, 0)
