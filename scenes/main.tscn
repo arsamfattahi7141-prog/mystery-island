@@ -1,58 +1,42 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scenes/island_environment.gd" id="3_island"]
+[ext_resource type="Script" path="res://scenes/ancient_ruins.gd" id="4_ruins"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
-background_color = Color(0.35, 0.62, 0.82, 1)
-ambient_light_source = 3
-ambient_light_color = Color(0.75, 0.82, 0.9, 1)
-ambient_light_energy = 0.8
+background_color = Color(0.35, 0.55, 0.72, 1)
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
 
-[sub_resource type="PlaneMesh" id="WaterMesh"]
-size = Vector2(100, 100)
-
-[sub_resource type="StandardMaterial3D" id="WaterMaterial"]
-albedo_color = Color(0.04, 0.32, 0.55, 1)
-roughness = 0.25
-
-[sub_resource type="PlaneMesh" id="IslandMesh"]
-size = Vector2(35, 35)
-
-[sub_resource type="BoxShape3D" id="IslandCollision"]
+[sub_resource type="BoxShape3D" id="BoxShape_island"]
 size = Vector3(35, 1, 35)
 
-[node name="HENGAM" type="Node3D"]
+[node name="Main" type="Node3D"]
 script = ExtResource("1_main")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.8, -0.5, 0)
+rotation_degrees = Vector3(-55, -25, 0)
 light_energy = 1.2
 shadow_enabled = true
-
-[node name="Water" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.5, 0)
-mesh = SubResource("WaterMesh")
-surface_material_override/0 = SubResource("WaterMaterial")
 
 [node name="Island" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.25, 0)
 
-[node name="IslandMesh" type="MeshInstance3D" parent="Island"]
-position = Vector3(0, 0.5, 0)
-mesh = SubResource("IslandMesh")
-visible = false
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Island"]
-shape = SubResource("IslandCollision")
+shape = SubResource("BoxShape_island")
 
 [node name="IslandEnvironment" type="Node3D" parent="."]
 script = ExtResource("3_island")
+
+[node name="AncientRuins" type="Node3D" parent="."]
+position = Vector3(7, 0.25, -7)
+script = ExtResource("4_ruins")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.3, 0)
