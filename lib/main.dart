@@ -243,6 +243,7 @@ class GameScreen extends StatelessWidget {
             child: GameWidget(game: game),
           ),
 
+          // پنل منابع
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -250,30 +251,110 @@ class GameScreen extends StatelessWidget {
                 children: [
                   _resourceBox(
                     Icons.forest,
-                    Colors.orange,
+                    const Color(0xFFFFC078),
                     game.wood,
+                    'چوب',
                   ),
                   const SizedBox(width: 10),
                   _resourceBox(
                     Icons.landscape,
-                    Colors.blueGrey,
+                    const Color(0xFFB8C9D0),
                     game.stone,
+                    'سنگ',
                   ),
                 ],
               ),
             ),
           ),
 
+          // پیام دریافت منابع
           Positioned(
-            bottom: 28,
-            right: 20,
+            top: 18,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Center(
+                child: ValueListenableBuilder<String?>(
+                  valueListenable: game.message,
+                  builder: (context, text, child) {
+                    if (text == null) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: Container(
+                        key: ValueKey(text),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xE91A3931),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: const Color(0xFF65C9A6),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          text,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+
+          // دکمه جمع‌آوری
+          Positioned(
+            bottom: 25,
+            right: 22,
             child: ElevatedButton.icon(
               onPressed: game.collectNearby,
-              icon: const Icon(Icons.backpack),
+              icon: const Icon(Icons.backpack_outlined),
               label: const Text('جمع‌آوری'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF234D3A),
                 foregroundColor: Colors.white,
+                elevation: 8,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 16,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+
+          // راهنمای کنترل
+          Positioned(
+            bottom: 18,
+            left: 20,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 9,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xCC172B27),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'برای حرکت، روی صفحه بکش',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11,
+                ),
               ),
             ),
           ),
@@ -286,28 +367,33 @@ class GameScreen extends StatelessWidget {
     IconData icon,
     Color color,
     ValueNotifier<int> value,
+    String label,
   ) {
     return ValueListenableBuilder<int>(
       valueListenable: value,
       builder: (context, amount, child) {
         return Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: 13,
+            horizontal: 14,
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xDD172B27),
+            color: const Color(0xE8172B27),
             borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+            ),
           ),
           child: Row(
             children: [
-              Icon(icon, color: color),
+              Icon(icon, color: color, size: 21),
               const SizedBox(width: 7),
               Text(
-                '$amount',
+                '$label: $amount',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
+                  fontSize: 13,
                 ),
               ),
             ],
