@@ -2,6 +2,8 @@
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
+import 'game/mystery_island_game.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MysteryIslandApp());
@@ -12,11 +14,10 @@ class MysteryIslandApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Mystery Island',
-      theme: ThemeData.dark(),
-      home: const GameScreen(),
+      home: GameScreen(),
     );
   }
 }
@@ -31,15 +32,5 @@ class GameScreen extends StatelessWidget {
         game: MysteryIslandGame(),
       ),
     );
-  }
-}
-
-class MysteryIslandGame extends FlameGame {
-  @override
-  Color backgroundColor() => const Color(0xFF123D39);
-
-  @override
-  Future<void> onLoad() async {
-    await super.onLoad();
   }
 }
