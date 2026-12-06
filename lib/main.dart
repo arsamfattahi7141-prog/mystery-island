@@ -1,4 +1,3 @@
-
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -267,6 +266,84 @@ class GameScreen extends StatelessWidget {
             ),
           ),
 
+          // نمایش مأموریت
+          Positioned(
+            top: 72,
+            left: 14,
+            child: SafeArea(
+              child: ValueListenableBuilder<String>(
+                valueListenable: game.missionText,
+                builder: (context, mission, child) {
+                  return ValueListenableBuilder<int>(
+                    valueListenable: game.missionProgress,
+                    builder: (context, progress, child) {
+                      return Container(
+                        constraints: const BoxConstraints(
+                          maxWidth: 250,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xE8172B27),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(
+                            color: const Color(0xFF65C9A6),
+                            width: 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'مأموریت فعلی',
+                              style: TextStyle(
+                                color: Color(0xFF80DDBD),
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              mission,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Row(
+                              children: List.generate(3, (index) {
+                                return Expanded(
+                                  child: Container(
+                                    height: 4,
+                                    margin: const EdgeInsets.only(
+                                      right: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: index < progress
+                                          ? const Color(0xFF62DDB0)
+                                          : Colors.white24,
+                                      borderRadius:
+                                          BorderRadius.circular(5),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+
           // پیام‌های بازی
           Positioned(
             top: 18,
@@ -285,6 +362,9 @@ class GameScreen extends StatelessWidget {
                       duration: const Duration(milliseconds: 250),
                       child: Container(
                         key: ValueKey(text),
+                        constraints: const BoxConstraints(
+                          maxWidth: 420,
+                        ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 22,
                           vertical: 11,
@@ -298,9 +378,10 @@ class GameScreen extends StatelessWidget {
                         ),
                         child: Text(
                           text,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -312,14 +393,34 @@ class GameScreen extends StatelessWidget {
             ),
           ),
 
-          // دکمه‌های ساخت و جمع‌آوری
+          // دکمه‌های ساخت، جمع‌آوری و تعامل
           Positioned(
             bottom: 20,
             right: 20,
             child: SafeArea(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: game.canInteractWithRuins,
+                    builder: (context, canInteract, child) {
+                      if (!canInteract) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: _actionButton(
+                          icon: Icons.search,
+                          label: 'بررسی خرابه‌ها',
+                          color: const Color(0xFF167F78),
+                          onPressed: game.interactWithRuins,
+                        ),
+                      );
+                    },
+                  ),
+
                   _actionButton(
                     icon: Icons.cabin,
                     label: 'ساخت کلبه',
