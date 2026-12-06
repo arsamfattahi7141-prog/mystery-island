@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -14,29 +15,24 @@ class MysteryIslandGame extends FlameGame {
 
   final ValueNotifier<String> missionText =
       ValueNotifier('مأموریت: جمع‌آوری چوب و سنگ');
-
   final ValueNotifier<int> missionProgress = ValueNotifier(0);
-
-  final ValueNotifier<bool> northernClueFound =
-      ValueNotifier(false);
-
-  final ValueNotifier<bool> canInteractWithRuins =
-      ValueNotifier(false);
-
-  final ValueNotifier<String> timeLabel =
-      ValueNotifier('روز');
+  final ValueNotifier<bool> northernClueFound = ValueNotifier(false);
+  final ValueNotifier<bool> canInteractWithRuins = ValueNotifier(false);
+  final ValueNotifier<String> timeLabel = ValueNotifier('روز');
 
   Offset player = const Offset(196, 470);
   Offset targetPlayer = const Offset(196, 470);
 
   bool woodCollected = false;
   bool stoneCollected = false;
-
   bool cabinBuilt = false;
   bool campfireBuilt = false;
-
   bool ruinsInspected = false;
+  bool hiddenIslandEntered = false;
+
   bool _wasNearRuins = false;
+  bool _wasNearGate = false;
+  bool _wasNearReturnGate = false;
 
   double elapsed = 0;
   double messageTimer = 0;
@@ -48,9 +44,7 @@ class MysteryIslandGame extends FlameGame {
 
   bool get isMoving => _distance(player, targetPlayer) > 0.8;
 
-  // هر شبانه‌روز بازی ۴ دقیقه طول می‌کشد.
   static const double dayLength = 240.0;
-
   double get dayPhase => (elapsed % dayLength) / dayLength;
 
   @override
@@ -63,7 +57,7 @@ class MysteryIslandGame extends FlameGame {
   }
 
   // -----------------------------
-  // ذخیره و بارگذاری بازی
+  // ذخیره و بارگذاری
   // -----------------------------
 
   Future<void> _loadGame() async {
@@ -79,12 +73,12 @@ class MysteryIslandGame extends FlameGame {
 
         woodCollected = data['woodCollected'] == true;
         stoneCollected = data['stoneCollected'] == true;
-
         cabinBuilt = data['cabinBuilt'] == true;
         campfireBuilt = data['campfireBuilt'] == true;
-
         ruinsInspected = data['ruinsInspected'] == true;
+
         northernClueFound.value = ruinsInspected;
+        hiddenIslandEntered = data['hiddenIslandEntered'] == true;
 
         final savedX = (data['playerX'] as num?)?.toDouble();
         final savedY = (data['playerY'] as num?)?.toDouble();
@@ -97,8 +91,7 @@ class MysteryIslandGame extends FlameGame {
           targetPlayer = player;
         }
 
-        elapsed =
-            (data['elapsed'] as num?)?.toDouble() ?? 0;
+        elapsed = (data['elapsed'] as num?)?.toDouble() ?? 0;
 
         _updateMission();
         _updateTimeLabel();
@@ -108,7 +101,7 @@ class MysteryIslandGame extends FlameGame {
         _showMessage('به جزیره هنگام خوش آمدی!');
       }
     } catch (_) {
-      _showMessage('ذخیره قبلی قابل خواندن نبود؛ بازی از ابتدا شروع شد');
+      _showMessage('ذخیره قبلی قابل خواندن نبود');
     }
 
     _loaded = true;
@@ -134,6 +127,7 @@ class MysteryIslandGame extends FlameGame {
         'cabinBuilt': cabinBuilt,
         'campfireBuilt': campfireBuilt,
         'ruinsInspected': ruinsInspected,
+        'hiddenIslandEntered': hiddenIslandEntered,
         'playerX': player.dx,
         'playerY': player.dy,
         'elapsed': elapsed,
@@ -141,7 +135,7 @@ class MysteryIslandGame extends FlameGame {
 
       await prefs.setString(_saveKey, jsonEncode(data));
     } catch (_) {
-      // اگر ذخیره با مشکل روبه‌رو شود، بازی متوقف نمی‌شود.
+      // خطای ذخیره باعث توقف بازی نمی‌شود.
     }
 
     _saving = false;
@@ -156,7 +150,7 @@ class MysteryIslandGame extends FlameGame {
   }
 
   // -----------------------------
-  // چرخه شب و روز
+  // شب و روز
   // -----------------------------
 
   void _updateTimeLabel() {
@@ -175,35 +169,23 @@ class MysteryIslandGame extends FlameGame {
 
   void _drawDayNight(Canvas canvas) {
     final phase = dayPhase;
-
-    final night = (
-      1 + math.cos((phase - 0.5) * math.pi * 2)
-    ) / 2;
-
+    final night = (1 + math.cos((phase - 0.5) * math.pi * 2)) / 2;
     final darkness = night * 0.36;
 
     if (darkness > 0.01) {
       canvas.drawRect(
         const Rect.fromLTWH(0, 0, 390, 844),
-        Paint()
-          ..color = Color.fromRGBO(
-            5,
-            12,
-            48,
-            darkness,
-          ),
+        Paint()..color = Color.fromRGBO(5, 12, 48, darkness),
       );
     }
 
-    // رنگ گرم هنگام طلوع و غروب
     final sunsetDistance = math.min(
       (phase - 0.25).abs(),
       (phase - 0.75).abs(),
     );
 
-    final sunsetStrength = (
-      1 - (sunsetDistance / 0.13)
-    ).clamp(0.0, 1.0);
+    final sunsetStrength =
+        (1 - sunsetDistance / 0.13).clamp(0.0, 1.0);
 
     if (sunsetStrength > 0) {
       canvas.drawRect(
@@ -218,7 +200,6 @@ class MysteryIslandGame extends FlameGame {
       );
     }
 
-    // ستاره‌ها در شب
     if (night > 0.35) {
       final starPaint = Paint()
         ..color = Colors.white.withValues(
@@ -228,9 +209,7 @@ class MysteryIslandGame extends FlameGame {
       for (int i = 0; i < 38; i++) {
         final x = ((i * 97 + 23) % 390).toDouble();
         final y = ((i * 61 + 17) % 260).toDouble();
-
-        final twinkle =
-            1.0 + math.sin(elapsed * 2 + i) * 0.5;
+        final twinkle = 1.0 + math.sin(elapsed * 2 + i) * 0.5;
 
         canvas.drawCircle(
           Offset(x, y),
@@ -240,17 +219,14 @@ class MysteryIslandGame extends FlameGame {
       }
     }
 
-    // هاله ماه
     if (night > 0.45) {
-      final moonPaint = Paint()
-        ..color = const Color(0xFFDCEBFF).withValues(
-          alpha: (night * 0.85).clamp(0.0, 0.85),
-        );
-
       canvas.drawCircle(
         const Offset(320, 95),
         17,
-        moonPaint,
+        Paint()
+          ..color = const Color(0xFFDCEBFF).withValues(
+            alpha: (night * 0.85).clamp(0.0, 0.85),
+          ),
       );
 
       canvas.drawCircle(
@@ -289,6 +265,12 @@ class MysteryIslandGame extends FlameGame {
   // -----------------------------
 
   void _updateMission() {
+    if (hiddenIslandEntered) {
+      missionProgress.value = 3;
+      missionText.value = 'مأموریت: کشف جزیره پنهان';
+      return;
+    }
+
     if (!woodCollected || !stoneCollected) {
       missionProgress.value = 0;
       missionText.value = 'مأموریت: جمع‌آوری چوب و سنگ';
@@ -308,7 +290,7 @@ class MysteryIslandGame extends FlameGame {
     }
 
     missionProgress.value = 3;
-    missionText.value = 'مأموریت اول با موفقیت انجام شد!';
+    missionText.value = 'مأموریت اول انجام شد؛ دروازه را پیدا کن';
   }
 
   // -----------------------------
@@ -316,14 +298,13 @@ class MysteryIslandGame extends FlameGame {
   // -----------------------------
 
   void _updateRuinsInteractionAvailability() {
-    if (!cabinBuilt || ruinsInspected) {
+    if (hiddenIslandEntered || !cabinBuilt || ruinsInspected) {
       canInteractWithRuins.value = false;
       _wasNearRuins = false;
       return;
     }
 
     const ruinsPosition = Offset(252, 355);
-
     final isNear = _distance(player, ruinsPosition) < 70;
 
     canInteractWithRuins.value = isNear;
@@ -349,7 +330,7 @@ class MysteryIslandGame extends FlameGame {
     const ruinsPosition = Offset(252, 355);
 
     if (_distance(player, ruinsPosition) >= 70) {
-      _showMessage('برای بررسی، به خرابه‌های شمالی نزدیک شو');
+      _showMessage('به خرابه‌های شمالی نزدیک شو');
       return;
     }
 
@@ -363,8 +344,54 @@ class MysteryIslandGame extends FlameGame {
     _showMessage(
       'روی سنگ نوشته شده: «نور، راه جزیره پنهان را نشان می‌دهد...»',
     );
-
     messageTimer = 5.0;
+  }
+
+  // -----------------------------
+  // ورود و خروج از جزیره پنهان
+  // -----------------------------
+
+  void _updateGateInteraction() {
+    if (!ruinsInspected || hiddenIslandEntered) {
+      _wasNearGate = false;
+      return;
+    }
+
+    const gatePosition = Offset(195, 175);
+    final nearGate = _distance(player, gatePosition) < 38;
+
+    if (nearGate && !_wasNearGate) {
+      _showMessage('دروازه باستانی فعال شد...');
+      hiddenIslandEntered = true;
+      player = const Offset(195, 665);
+      targetPlayer = player;
+      _updateMission();
+      _markDirty();
+      _showMessage('به جزیره پنهان خوش آمدی!');
+    }
+
+    _wasNearGate = nearGate;
+  }
+
+  void _updateReturnGate() {
+    if (!hiddenIslandEntered) {
+      _wasNearReturnGate = false;
+      return;
+    }
+
+    const returnPosition = Offset(195, 175);
+    final nearReturn = _distance(player, returnPosition) < 38;
+
+    if (nearReturn && !_wasNearReturnGate) {
+      hiddenIslandEntered = false;
+      player = const Offset(195, 220);
+      targetPlayer = player;
+      _updateMission();
+      _markDirty();
+      _showMessage('به جزیره اصلی برگشتی');
+    }
+
+    _wasNearReturnGate = nearReturn;
   }
 
   // -----------------------------
@@ -372,13 +399,17 @@ class MysteryIslandGame extends FlameGame {
   // -----------------------------
 
   void collectNearby() {
+    if (hiddenIslandEntered) {
+      _showMessage('این منطقه هنوز منابع قابل جمع‌آوری ندارد');
+      return;
+    }
+
     bool collectedSomething = false;
 
     if (!woodCollected &&
         _distance(targetPlayer, const Offset(130, 610)) < 65) {
       woodCollected = true;
       wood.value += 3;
-
       _showMessage('۳ واحد چوب جمع‌آوری شد');
       collectedSomething = true;
     }
@@ -387,7 +418,6 @@ class MysteryIslandGame extends FlameGame {
         _distance(targetPlayer, const Offset(305, 535)) < 65) {
       stoneCollected = true;
       stone.value += 2;
-
       _showMessage('۲ واحد سنگ جمع‌آوری شد');
       collectedSomething = true;
     }
@@ -405,6 +435,11 @@ class MysteryIslandGame extends FlameGame {
   // -----------------------------
 
   void buildCabin() {
+    if (hiddenIslandEntered) {
+      _showMessage('در این منطقه هنوز امکان ساخت‌وساز فعال نیست');
+      return;
+    }
+
     if (cabinBuilt) {
       _showMessage('کلبه قبلاً ساخته شده است');
       return;
@@ -417,7 +452,6 @@ class MysteryIslandGame extends FlameGame {
 
     wood.value -= 3;
     stone.value -= 2;
-
     cabinBuilt = true;
 
     _updateMission();
@@ -427,6 +461,11 @@ class MysteryIslandGame extends FlameGame {
   }
 
   void buildCampfire() {
+    if (hiddenIslandEntered) {
+      _showMessage('در این منطقه هنوز امکان ساخت‌وساز فعال نیست');
+      return;
+    }
+
     if (campfireBuilt) {
       _showMessage('آتش قبلاً ساخته شده است');
       return;
@@ -441,7 +480,6 @@ class MysteryIslandGame extends FlameGame {
     campfireBuilt = true;
 
     _markDirty();
-
     _showMessage('آتش روشن شد!');
   }
 
@@ -468,6 +506,8 @@ class MysteryIslandGame extends FlameGame {
     }
 
     _updateRuinsInteractionAvailability();
+    _updateGateInteraction();
+    _updateReturnGate();
 
     if (messageTimer > 0) {
       messageTimer -= dt;
@@ -477,25 +517,21 @@ class MysteryIslandGame extends FlameGame {
       }
     }
 
-    // ذخیره دوره‌ای موقعیت و زمان بازی
     if (_saveTimer >= 8) {
       _saveTimer = 0;
-
-      if (_loaded) {
-        _saveGame();
-      }
+      if (_loaded) _saveGame();
     }
   }
 
   double _distance(Offset a, Offset b) {
     return math.sqrt(
       math.pow(a.dx - b.dx, 2) +
-      math.pow(a.dy - b.dy, 2),
+          math.pow(a.dy - b.dy, 2),
     );
   }
 
   // -----------------------------
-  // رسم صحنه
+  // رسم صحنه اصلی و جزیره پنهان
   // -----------------------------
 
   @override
@@ -507,13 +543,20 @@ class MysteryIslandGame extends FlameGame {
     canvas.save();
     canvas.scale(size.x / 390, size.y / 844);
 
-    _drawOcean(canvas);
-    _drawIsland(canvas);
-    _drawBeachDetails(canvas);
-    _drawForest(canvas);
-    _drawRuins(canvas);
-    _drawResources(canvas);
-    _drawBuildings(canvas);
+    if (hiddenIslandEntered) {
+      _drawHiddenIsland(canvas);
+    } else {
+      _drawOcean(canvas);
+      _drawIsland(canvas);
+      _drawBeachDetails(canvas);
+      _drawForest(canvas);
+      _drawRuins(canvas);
+      _drawHiddenPath(canvas);
+      _drawGate(canvas);
+      _drawResources(canvas);
+      _drawBuildings(canvas);
+    }
+
     _drawPlayer(canvas);
     _drawAtmosphere(canvas);
     _drawDayNight(canvas);
@@ -574,10 +617,7 @@ class MysteryIslandGame extends FlameGame {
       ..cubicTo(5, 220, 75, 110, 195, 100)
       ..close();
 
-    canvas.drawPath(
-      beach,
-      Paint()..color = const Color(0xFFE7C68B),
-    );
+    canvas.drawPath(beach, Paint()..color = const Color(0xFFE7C68B));
 
     final innerBeach = Path()
       ..moveTo(195, 117)
@@ -600,10 +640,7 @@ class MysteryIslandGame extends FlameGame {
       ..cubicTo(32, 235, 88, 145, 190, 133)
       ..close();
 
-    canvas.drawPath(
-      grass,
-      Paint()..color = const Color(0xFF397D45),
-    );
+    canvas.drawPath(grass, Paint()..color = const Color(0xFF397D45));
 
     canvas.drawPath(
       grass,
@@ -620,7 +657,6 @@ class MysteryIslandGame extends FlameGame {
     for (int i = 0; i < 55; i++) {
       final x = ((i * 47) % 350 + 20).toDouble();
       final y = ((i * 83) % 620 + 115).toDouble();
-
       canvas.drawCircle(Offset(x, y), 1.4, sand);
     }
 
@@ -659,12 +695,7 @@ class MysteryIslandGame extends FlameGame {
     }
   }
 
-  void _drawTree(
-    Canvas canvas,
-    double x,
-    double y,
-    double scale,
-  ) {
+  void _drawTree(Canvas canvas, double x, double y, double scale) {
     canvas.save();
     canvas.translate(x, y);
     canvas.scale(scale);
@@ -780,14 +811,128 @@ class MysteryIslandGame extends FlameGame {
     }
   }
 
-  void _drawResources(Canvas canvas) {
-    if (!woodCollected) {
-      _drawWood(canvas, 130, 610);
-    }
+  // مسیر نورانی میان خرابه‌ها و دروازه
 
-    if (!stoneCollected) {
-      _drawRock(canvas, 305, 535);
+  void _drawHiddenPath(Canvas canvas) {
+    if (!ruinsInspected) return;
+
+    final path = Path()
+      ..moveTo(252, 355)
+      ..cubicTo(220, 300, 165, 250, 195, 175);
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF38E8D0).withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 18
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF7CFFF0).withValues(alpha: 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+      );
+
+    for (int i = 0; i < 7; i++) {
+      final t = i / 6;
+      final x = 252 + (195 - 252) * t;
+      final y = 355 + (175 - 355) * t;
+      final pulse = 3 + math.sin(elapsed * 4 + i) * 1.5;
+
+      canvas.drawCircle(
+        Offset(x, y),
+        pulse + 5,
+        Paint()
+          ..color = const Color(0xFF42EBD6).withValues(alpha: 0.18)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+
+      canvas.drawCircle(
+        Offset(x, y),
+        pulse,
+        Paint()..color = const Color(0xFFB4FFF4),
+      );
     }
+  }
+
+  // دروازه باستانی و انیمیشن نور
+
+  void _drawGate(Canvas canvas) {
+    if (!ruinsInspected) return;
+
+    final pulse = 1 + math.sin(elapsed * 3) * 0.12;
+
+    final glow = Paint()
+      ..color = const Color(0xFF38E8D0).withValues(alpha: 0.28)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20);
+
+    canvas.drawCircle(
+      const Offset(195, 177),
+      42 * pulse,
+      glow,
+    );
+
+    final stonePaint = Paint()..color = const Color(0xFF8F987F);
+    final edgePaint = Paint()
+      ..color = const Color(0xFFD0CBA9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(164, 143, 13, 54),
+        const Radius.circular(5),
+      ),
+      stonePaint,
+    );
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(213, 143, 13, 54),
+        const Radius.circular(5),
+      ),
+      stonePaint,
+    );
+
+    final arch = Path()
+      ..moveTo(170, 150)
+      ..quadraticBezierTo(195, 110, 220, 150);
+
+    canvas.drawPath(arch, edgePaint);
+
+    final portal = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFB5FFF3),
+          Color(0xFF25BBAE),
+          Color(0xFF075C68),
+        ],
+      ).createShader(const Rect.fromLTWH(177, 150, 36, 43));
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(179, 151, 32, 43),
+        const Radius.circular(15),
+      ),
+      portal,
+    );
+
+    canvas.drawCircle(
+      const Offset(195, 175),
+      5 + math.sin(elapsed * 5) * 2,
+      Paint()..color = Colors.white.withValues(alpha: 0.9),
+    );
+  }
+
+  void _drawResources(Canvas canvas) {
+    if (!woodCollected) _drawWood(canvas, 130, 610);
+    if (!stoneCollected) _drawRock(canvas, 305, 535);
 
     _drawRock(canvas, 65, 475);
     _drawRock(canvas, 160, 445);
@@ -833,13 +978,8 @@ class MysteryIslandGame extends FlameGame {
   }
 
   void _drawBuildings(Canvas canvas) {
-    if (cabinBuilt) {
-      _drawCabin(canvas, 105, 470);
-    }
-
-    if (campfireBuilt) {
-      _drawCampfire(canvas, 245, 565);
-    }
+    if (cabinBuilt) _drawCabin(canvas, 105, 470);
+    if (campfireBuilt) _drawCampfire(canvas, 245, 565);
   }
 
   void _drawCabin(Canvas canvas, double x, double y) {
@@ -871,10 +1011,7 @@ class MysteryIslandGame extends FlameGame {
       ..lineTo(x + 70, y + 3)
       ..close();
 
-    canvas.drawPath(
-      roof,
-      Paint()..color = const Color(0xFF553D32),
-    );
+    canvas.drawPath(roof, Paint()..color = const Color(0xFF553D32));
 
     canvas.drawPath(
       roof,
@@ -928,18 +1065,9 @@ class MysteryIslandGame extends FlameGame {
 
     final flame = Path()
       ..moveTo(x, y - flameHeight)
-      ..quadraticBezierTo(
-        x + 17, y - 8,
-        x + 5, y + 7,
-      )
-      ..quadraticBezierTo(
-        x, y + 12,
-        x - 5, y + 7,
-      )
-      ..quadraticBezierTo(
-        x - 17, y - 8,
-        x, y - flameHeight,
-      )
+      ..quadraticBezierTo(x + 17, y - 8, x + 5, y + 7)
+      ..quadraticBezierTo(x, y + 12, x - 5, y + 7)
+      ..quadraticBezierTo(x - 17, y - 8, x, y - flameHeight)
       ..close();
 
     canvas.drawPath(
@@ -953,6 +1081,188 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFFFFE69A),
     );
   }
+
+  // -----------------------------
+  // طراحی منطقه دوم
+  // -----------------------------
+
+  void _drawHiddenIsland(Canvas canvas) {
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, 390, 844),
+      Paint()..color = const Color(0xFF092F48),
+    );
+
+    final waterGlow = Paint()
+      ..shader = const RadialGradient(
+        colors: [
+          Color(0xFF167F82),
+          Color(0xFF092F48),
+        ],
+      ).createShader(const Rect.fromLTWH(0, 0, 390, 844));
+
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, 390, 844),
+      waterGlow,
+    );
+
+    final island = Path()
+      ..moveTo(195, 130)
+      ..cubicTo(320, 100, 370, 230, 355, 410)
+      ..cubicTo(370, 610, 290, 750, 190, 745)
+      ..cubicTo(75, 750, 25, 600, 35, 410)
+      ..cubicTo(20, 230, 75, 130, 195, 130)
+      ..close();
+
+    canvas.drawPath(
+      island,
+      Paint()..color = const Color(0xFFB89C68),
+    );
+
+    final grass = Path()
+      ..moveTo(195, 150)
+      ..cubicTo(305, 125, 345, 240, 335, 410)
+      ..cubicTo(350, 590, 275, 715, 190, 715)
+      ..cubicTo(95, 715, 50, 580, 50, 410)
+      ..cubicTo(40, 245, 95, 155, 195, 150)
+      ..close();
+
+    canvas.drawPath(
+      grass,
+      Paint()..color = const Color(0xFF214D43),
+    );
+
+    final trees = [
+      [95.0, 260.0, 1.2],
+      [150.0, 215.0, 1.0],
+      [275.0, 250.0, 1.1],
+      [310.0, 390.0, 0.9],
+      [80.0, 430.0, 1.0],
+      [280.0, 570.0, 1.1],
+      [125.0, 620.0, 0.9],
+    ];
+
+    for (final tree in trees) {
+      _drawTree(canvas, tree[0], tree[1], tree[2]);
+    }
+
+    // بنای مرکزی مرموز
+    final ruinGlow = Paint()
+      ..color = const Color(0xFF52E9D5).withValues(alpha: 0.25)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 25);
+
+    canvas.drawCircle(const Offset(195, 410), 65, ruinGlow);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(145, 365, 100, 85),
+        const Radius.circular(8),
+      ),
+      Paint()..color = const Color(0xFF777E70),
+    );
+
+    canvas.drawRect(
+      const Rect.fromLTWH(158, 340, 16, 110),
+      Paint()..color = const Color(0xFFB4AA8A),
+    );
+
+    canvas.drawRect(
+      const Rect.fromLTWH(216, 340, 16, 110),
+      Paint()..color = const Color(0xFFB4AA8A),
+    );
+
+    canvas.drawRect(
+      const Rect.fromLTWH(150, 337, 90, 13),
+      Paint()..color = const Color(0xFFD4C8A4),
+    );
+
+    canvas.drawCircle(
+      const Offset(195, 405),
+      13 + math.sin(elapsed * 4) * 3,
+      Paint()..color = const Color(0xFF8FFFF0),
+    );
+
+    // دروازه بازگشت
+    final returnGlow = Paint()
+      ..color = const Color(0xFF46E9D5).withValues(alpha: 0.22)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
+
+    canvas.drawCircle(const Offset(195, 175), 34, returnGlow);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(177, 155, 36, 42),
+        const Radius.circular(18),
+      ),
+      Paint()..color = const Color(0xFF5BE7D6),
+    );
+
+    // سنگ‌های درخشان اطراف
+    for (int i = 0; i < 9; i++) {
+      final x = 85.0 + i * 27;
+      final y = 525.0 + math.sin(elapsed * 2 + i) * 7;
+
+      canvas.drawCircle(
+        Offset(x, y),
+        3,
+        Paint()..color = const Color(0xFF7CFFF0),
+      );
+    }
+
+    final titlePainter = TextPainter(
+      text: const TextSpan(
+        text: 'THE HIDDEN ISLAND',
+        style: TextStyle(
+          color: Color(0xFFB4FFF2),
+          fontSize: 13,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    titlePainter.paint(
+      canvas,
+      Offset((390 - titlePainter.width) / 2, 95),
+    );
+
+    final subtitlePainter = TextPainter(
+      text: const TextSpan(
+        text: 'رازهای این سرزمین هنوز کشف نشده‌اند',
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 11,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+
+    subtitlePainter.paint(
+      canvas,
+      Offset((390 - subtitlePainter.width) / 2, 115),
+    );
+
+    // راهنمای بازگشت
+    final hintPainter = TextPainter(
+      text: const TextSpan(
+        text: 'برای بازگشت، به دروازه نورانی شمال برو',
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 11,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+
+    hintPainter.paint(
+      canvas,
+      Offset((390 - hintPainter.width) / 2, 765),
+    );
+  }
+
+  // -----------------------------
+  // بازیکن
+  // -----------------------------
 
   void _drawPlayer(Canvas canvas) {
     final walking = isMoving;
@@ -1024,6 +1334,10 @@ class MysteryIslandGame extends FlameGame {
     );
   }
 
+  // -----------------------------
+  // نور و فضای محیط
+  // -----------------------------
+
   void _drawAtmosphere(Canvas canvas) {
     final light = Paint()
       ..shader = RadialGradient(
@@ -1031,9 +1345,7 @@ class MysteryIslandGame extends FlameGame {
           const Color(0xFFB6F4D5).withValues(alpha: 0.10),
           Colors.transparent,
         ],
-      ).createShader(
-        const Rect.fromLTWH(80, 180, 230, 450),
-      );
+      ).createShader(const Rect.fromLTWH(80, 180, 230, 450));
 
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, 390, 844),
@@ -1047,9 +1359,7 @@ class MysteryIslandGame extends FlameGame {
           Color(0x6600161B),
         ],
         stops: [0.55, 1],
-      ).createShader(
-        const Rect.fromLTWH(0, 0, 390, 844),
-      );
+      ).createShader(const Rect.fromLTWH(0, 0, 390, 844));
 
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, 390, 844),
