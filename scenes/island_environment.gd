@@ -1,5 +1,3 @@
-# scenes/island_environment.gd
-
 extends Node3D
 
 @export var island_radius: float = 17.5
@@ -159,7 +157,7 @@ func _create_rocks() -> void:
 			rng.randf_range(0.3, 0.9)
 		)
 
-		var object_radius: float = max(
+		var object_radius: float = maxf(
 			rock_scale.x,
 			rock_scale.z
 		)
@@ -251,7 +249,7 @@ func _find_valid_position(
 	max_radius: float,
 	object_radius: float
 ) -> Variant:
-	var safe_radius := min(
+	var safe_radius: float = minf(
 		max_radius,
 		island_radius - object_radius - 1.0
 	)
@@ -271,7 +269,7 @@ func _find_valid_position(
 			var other_position: Vector2 = entry["position"]
 			var other_radius: float = entry["radius"]
 
-			var minimum_distance := (
+			var minimum_distance: float = (
 				object_radius + other_radius + 0.45
 			)
 
@@ -320,8 +318,8 @@ func _find_grass_position(max_radius: float) -> Variant:
 
 
 func _random_position(max_radius: float) -> Vector2:
-	var angle := rng.randf_range(0.0, TAU)
-	var distance := sqrt(rng.randf()) * max_radius
+	var angle: float = rng.randf_range(0.0, TAU)
+	var distance: float = sqrt(rng.randf()) * max_radius
 
 	return Vector2(
 		cos(angle) * distance,
