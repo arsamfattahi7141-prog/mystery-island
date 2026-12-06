@@ -9,6 +9,15 @@ class MysteryIslandGame extends FlameGame {
   final ValueNotifier<int> stone = ValueNotifier(0);
   final ValueNotifier<String?> message = ValueNotifier(null);
 
+  // سیستم مأموریت
+  final ValueNotifier<String> missionText =
+      ValueNotifier('مأموریت: جمع‌آوری چوب و سنگ');
+
+  final ValueNotifier<int> missionProgress = ValueNotifier(0);
+
+  final ValueNotifier<bool> northernClueFound =
+      ValueNotifier(false);
+
   Offset player = const Offset(196, 470);
   Offset targetPlayer = const Offset(196, 470);
 
@@ -41,6 +50,9 @@ class MysteryIslandGame extends FlameGame {
       player = targetPlayer;
     }
 
+    // بررسی نزدیک‌شدن بازیکن به خرابه‌های شمالی
+    _checkRuinsDiscovery();
+
     if (messageTimer > 0) {
       messageTimer -= dt;
 
@@ -67,6 +79,45 @@ class MysteryIslandGame extends FlameGame {
     messageTimer = 2.5;
   }
 
+  // به‌روزرسانی وضعیت مأموریت
+  void _updateMission() {
+    if (!woodCollected || !stoneCollected) {
+      missionProgress.value = 0;
+      missionText.value = 'مأموریت: جمع‌آوری چوب و سنگ';
+      return;
+    }
+
+    if (!cabinBuilt) {
+      missionProgress.value = 1;
+      missionText.value = 'مأموریت: ساخت پناهگاه';
+      return;
+    }
+
+    if (!northernClueFound.value) {
+      missionProgress.value = 2;
+      missionText.value = 'مأموریت: جست‌وجوی خرابه‌های شمالی';
+      return;
+    }
+
+    missionProgress.value = 3;
+    missionText.value = 'مأموریت اول با موفقیت انجام شد!';
+  }
+
+  // پیدا کردن نشانه با نزدیک‌شدن به خرابه‌ها
+  void _checkRuinsDiscovery() {
+    if (!cabinBuilt || northernClueFound.value) return;
+
+    const ruinsPosition = Offset(252, 355);
+
+    if (_distance(player, ruinsPosition) < 65) {
+      northernClueFound.value = true;
+
+      _updateMission();
+
+      _showMessage('یک نشانه مرموز در خرابه‌ها پیدا کردی!');
+    }
+  }
+
   void collectNearby() {
     bool collectedSomething = false;
 
@@ -74,6 +125,7 @@ class MysteryIslandGame extends FlameGame {
         _distance(targetPlayer, const Offset(130, 610)) < 65) {
       woodCollected = true;
       wood.value += 3;
+
       _showMessage('۳ واحد چوب جمع‌آوری شد');
       collectedSomething = true;
     }
@@ -82,11 +134,14 @@ class MysteryIslandGame extends FlameGame {
         _distance(targetPlayer, const Offset(305, 535)) < 65) {
       stoneCollected = true;
       stone.value += 2;
+
       _showMessage('۲ واحد سنگ جمع‌آوری شد');
       collectedSomething = true;
     }
 
-    if (!collectedSomething) {
+    if (collectedSomething) {
+      _updateMission();
+    } else {
       _showMessage('منبعی در نزدیکی تو نیست');
     }
   }
@@ -104,9 +159,12 @@ class MysteryIslandGame extends FlameGame {
 
     wood.value -= 3;
     stone.value -= 2;
+
     cabinBuilt = true;
 
-    _showMessage('کلبه ساخته شد!');
+    _updateMission();
+
+    _showMessage('کلبه ساخته شد! حالا خرابه‌های شمالی را پیدا کن');
   }
 
   void buildCampfire() {
@@ -394,6 +452,25 @@ class MysteryIslandGame extends FlameGame {
       5,
       Paint()..color = const Color(0xFF49C7B1),
     );
+
+    // درخشش نشانه پس از کشف
+    if (northernClueFound.value) {
+      final clueGlow = Paint()
+        ..color = const Color(0xFF49E6D0).withValues(alpha: 0.3)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13);
+
+      canvas.drawCircle(
+        const Offset(252, 355),
+        17 + math.sin(elapsed * 4) * 3,
+        clueGlow,
+      );
+
+      canvas.drawCircle(
+        const Offset(252, 355),
+        7,
+        Paint()..color = const Color(0xFF7CFFF0),
+      );
+    }
   }
 
   void _drawResources(Canvas canvas) {
@@ -459,19 +536,16 @@ class MysteryIslandGame extends FlameGame {
   }
 
   void _drawCabin(Canvas canvas, double x, double y) {
-    // سایه کلبه
     canvas.drawOval(
       Rect.fromLTWH(x - 35, y + 32, 105, 18),
       Paint()..color = const Color(0xFF183D2B).withValues(alpha: 0.5),
     );
 
-    // بدنه
     canvas.drawRect(
       Rect.fromLTWH(x - 25, y, 85, 43),
       Paint()..color = const Color(0xFF9A673F),
     );
 
-    // خطوط چوب
     final woodLine = Paint()
       ..color = const Color(0xFF634126)
       ..strokeWidth = 3;
@@ -484,7 +558,6 @@ class MysteryIslandGame extends FlameGame {
       );
     }
 
-    // سقف
     final roof = Path()
       ..moveTo(x - 35, y + 3)
       ..lineTo(x + 17, y - 38)
@@ -504,7 +577,6 @@ class MysteryIslandGame extends FlameGame {
         ..strokeWidth = 3,
     );
 
-    // در
     canvas.drawRect(
       Rect.fromLTWH(x + 7, y + 15, 20, 28),
       Paint()..color = const Color(0xFF493329),
