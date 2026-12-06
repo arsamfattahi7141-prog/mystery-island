@@ -1,5 +1,5 @@
 
-name: Build Mystery Island APK
+name: Build HENGAM APK
 
 on:
   workflow_dispatch:
@@ -39,6 +39,10 @@ jobs:
           rm -rf build_project/lib
           cp -R lib build_project/lib
 
+      - name: Set Android app name
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="HENGAM"/' build_project/android/app/src/main/AndroidManifest.xml
+
       - name: Get dependencies
         working-directory: build_project
         run: flutter pub get
@@ -47,8 +51,11 @@ jobs:
         working-directory: build_project
         run: flutter build apk --release
 
+      - name: Rename APK
+        run: cp build_project/build/app/outputs/flutter-apk/app-release.apk build_project/build/app/outputs/flutter-apk/HENGAM.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: mystery-island-apk
-          path: build_project/build/app/outputs/flutter-apk/app-release.apk
+          name: HENGAM
+          path: build_project/build/app/outputs/flutter-apk/HENGAM.apk
