@@ -1,35 +1,47 @@
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'game/mystery_island_game.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MysteryIslandApp());
+
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
+
+  await SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.immersiveSticky,
+  );
+
+  runApp(const HengamApp());
 }
 
-class MysteryIslandApp extends StatelessWidget {
-  const MysteryIslandApp({super.key});
+class HengamApp extends StatelessWidget {
+  const HengamApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Mystery Island',
-      home: GameScreen(),
+      title: 'HENGAM',
+      home: HengamMenu(),
     );
   }
 }
 
-class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+class HengamMenu extends StatefulWidget {
+  const HengamMenu({super.key});
 
   @override
-  State<GameScreen> createState() => _GameScreenState();
+  State<HengamMenu> createState() => _HengamMenuState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _HengamMenuState extends State<HengamMenu> {
+  bool started = false;
+
   late final MysteryIslandGame game;
 
   @override
@@ -40,6 +52,175 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (started) {
+      return GameScreen(game: game);
+    }
+
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF061C28),
+                  Color(0xFF103C3A),
+                  Color(0xFF071B20),
+                ],
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 100,
+            left: -50,
+            child: _glow(230, const Color(0xFF00D6C9)),
+          ),
+
+          Positioned(
+            bottom: 100,
+            right: -70,
+            child: _glow(250, const Color(0xFF176D58)),
+          ),
+
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 28,
+                vertical: 24,
+              ),
+              child: Column(
+                children: [
+                  const Spacer(),
+
+                  const Icon(
+                    Icons.landscape,
+                    size: 78,
+                    color: Color(0xFF77D8BD),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  const Text(
+                    'HENGAM',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 43,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 7,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  const Text(
+                    'THE MYSTERIOUS ISLAND',
+                    style: TextStyle(
+                      color: Color(0xFF9BCBC0),
+                      fontSize: 12,
+                      letterSpacing: 3,
+                    ),
+                  ),
+
+                  const SizedBox(height: 55),
+
+                  const Text(
+                    'جزیره منتظر کشف رازهای توست...',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 58,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          started = true;
+                        });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF36B99A),
+                        foregroundColor: const Color(0xFF06251F),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'شروع ماجراجویی',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  const Text(
+                    'نسخه آزمایشی 0.1.0',
+                    style: TextStyle(
+                      color: Colors.white38,
+                      fontSize: 11,
+                    ),
+                  ),
+
+                  const Spacer(),
+
+                  const Text(
+                    'A GAME BY AVAJ.LAB',
+                    style: TextStyle(
+                      color: Colors.white38,
+                      letterSpacing: 2,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _glow(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: 0.12),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.25),
+            blurRadius: 100,
+            spreadRadius: 35,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class GameScreen extends StatelessWidget {
+  final MysteryIslandGame game;
+
+  const GameScreen({
+    super.key,
+    required this.game,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
@@ -47,9 +228,7 @@ class _GameScreenState extends State<GameScreen> {
             onPanUpdate: (details) {
               game.movePlayer(details.delta);
             },
-            child: GameWidget(
-              game: game,
-            ),
+            child: GameWidget(game: game),
           ),
 
           SafeArea(
@@ -83,10 +262,6 @@ class _GameScreenState extends State<GameScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF234D3A),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 15,
-                ),
               ),
             ),
           ),
