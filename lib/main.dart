@@ -267,7 +267,7 @@ class GameScreen extends StatelessWidget {
             ),
           ),
 
-          // پیام دریافت منابع
+          // پیام‌های بازی
           Positioned(
             top: 18,
             left: 0,
@@ -294,7 +294,6 @@ class GameScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: const Color(0xFF65C9A6),
-                            width: 1,
                           ),
                         ),
                         child: Text(
@@ -313,25 +312,39 @@ class GameScreen extends StatelessWidget {
             ),
           ),
 
-          // دکمه جمع‌آوری
+          // دکمه‌های ساخت و جمع‌آوری
           Positioned(
-            bottom: 25,
-            right: 22,
-            child: ElevatedButton.icon(
-              onPressed: game.collectNearby,
-              icon: const Icon(Icons.backpack_outlined),
-              label: const Text('جمع‌آوری'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF234D3A),
-                foregroundColor: Colors.white,
-                elevation: 8,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+            bottom: 20,
+            right: 20,
+            child: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _actionButton(
+                    icon: Icons.cabin,
+                    label: 'ساخت کلبه',
+                    color: const Color(0xFF8A6240),
+                    onPressed: game.buildCabin,
+                  ),
+
+                  const SizedBox(height: 9),
+
+                  _actionButton(
+                    icon: Icons.local_fire_department,
+                    label: 'روشن‌کردن آتش',
+                    color: const Color(0xFFB65C32),
+                    onPressed: game.buildCampfire,
+                  ),
+
+                  const SizedBox(height: 9),
+
+                  _actionButton(
+                    icon: Icons.backpack_outlined,
+                    label: 'جمع‌آوری منابع',
+                    color: const Color(0xFF28664B),
+                    onPressed: game.collectNearby,
+                  ),
+                ],
               ),
             ),
           ),
@@ -359,6 +372,31 @@ class GameScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onPressed,
+  }) {
+    return ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 19),
+      label: Text(label),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        elevation: 7,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 17,
+          vertical: 13,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
       ),
     );
   }
