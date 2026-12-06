@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
@@ -18,6 +17,10 @@ class MysteryIslandGame extends FlameGame {
   final ValueNotifier<bool> northernClueFound =
       ValueNotifier(false);
 
+  // وضعیت دکمه تعامل با خرابه‌ها
+  final ValueNotifier<bool> canInteractWithRuins =
+      ValueNotifier(false);
+
   Offset player = const Offset(196, 470);
   Offset targetPlayer = const Offset(196, 470);
 
@@ -26,6 +29,9 @@ class MysteryIslandGame extends FlameGame {
 
   bool cabinBuilt = false;
   bool campfireBuilt = false;
+
+  bool ruinsInspected = false;
+  bool _wasNearRuins = false;
 
   double elapsed = 0;
   double messageTimer = 0;
@@ -50,8 +56,8 @@ class MysteryIslandGame extends FlameGame {
       player = targetPlayer;
     }
 
-    // بررسی نزدیک‌شدن بازیکن به خرابه‌های شمالی
-    _checkRuinsDiscovery();
+    // بررسی نزدیک‌شدن بازیکن به خرابه‌ها
+    _updateRuinsInteractionAvailability();
 
     if (messageTimer > 0) {
       messageTimer -= dt;
@@ -103,19 +109,58 @@ class MysteryIslandGame extends FlameGame {
     missionText.value = 'مأموریت اول با موفقیت انجام شد!';
   }
 
-  // پیدا کردن نشانه با نزدیک‌شدن به خرابه‌ها
-  void _checkRuinsDiscovery() {
-    if (!cabinBuilt || northernClueFound.value) return;
+  // بررسی فاصله بازیکن تا خرابه‌ها
+  void _updateRuinsInteractionAvailability() {
+    if (!cabinBuilt || ruinsInspected) {
+      canInteractWithRuins.value = false;
+      _wasNearRuins = false;
+      return;
+    }
 
     const ruinsPosition = Offset(252, 355);
 
-    if (_distance(player, ruinsPosition) < 65) {
-      northernClueFound.value = true;
+    final isNear = _distance(player, ruinsPosition) < 70;
 
-      _updateMission();
+    canInteractWithRuins.value = isNear;
 
-      _showMessage('یک نشانه مرموز در خرابه‌ها پیدا کردی!');
+    if (isNear && !_wasNearRuins) {
+      _showMessage('برای بررسی خرابه‌ها، دکمه تعامل را بزن');
     }
+
+    _wasNearRuins = isNear;
+  }
+
+  // تعامل واقعی با خرابه‌های شمالی
+  void interactWithRuins() {
+    if (!cabinBuilt) {
+      _showMessage('اول باید پناهگاه خودت را بسازی');
+      return;
+    }
+
+    if (ruinsInspected) {
+      _showMessage('این نشانه را قبلاً بررسی کرده‌ای');
+      return;
+    }
+
+    const ruinsPosition = Offset(252, 355);
+
+    if (_distance(player, ruinsPosition) >= 70) {
+      _showMessage('برای بررسی، به خرابه‌های شمالی نزدیک شو');
+      return;
+    }
+
+    ruinsInspected = true;
+    northernClueFound.value = true;
+    canInteractWithRuins.value = false;
+
+    _updateMission();
+
+    // پیام داستانی سرنخ اول
+    _showMessage(
+      'روی سنگ نوشته شده: «نور، راه جزیره پنهان را نشان می‌دهد...»',
+    );
+
+    messageTimer = 5.0;
   }
 
   void collectNearby() {
@@ -453,7 +498,7 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF49C7B1),
     );
 
-    // درخشش نشانه پس از کشف
+    // درخشش نشانه پس از بررسی خرابه‌ها
     if (northernClueFound.value) {
       final clueGlow = Paint()
         ..color = const Color(0xFF49E6D0).withValues(alpha: 0.3)
