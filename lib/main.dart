@@ -74,19 +74,16 @@ class _HengamMenuState extends State<HengamMenu> {
               ),
             ),
           ),
-
           Positioned(
             top: 50,
             left: 80,
             child: _glow(230, const Color(0xFF00D6C9)),
           ),
-
           Positioned(
             bottom: 20,
             right: 70,
             child: _glow(250, const Color(0xFF176D58)),
           ),
-
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -127,9 +124,7 @@ class _HengamMenuState extends State<HengamMenu> {
                       ],
                     ),
                   ),
-
                   const SizedBox(width: 30),
-
                   Expanded(
                     flex: 4,
                     child: Column(
@@ -184,7 +179,6 @@ class _HengamMenuState extends State<HengamMenu> {
               ),
             ),
           ),
-
           const Positioned(
             bottom: 12,
             left: 0,
@@ -257,6 +251,7 @@ class GameScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   _resourceBox(
                     Icons.forest,
@@ -264,12 +259,19 @@ class GameScreen extends StatelessWidget {
                     game.wood,
                     'چوب',
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   _resourceBox(
                     Icons.landscape,
                     const Color(0xFFB8C9D0),
                     game.stone,
                     'سنگ',
+                  ),
+                  const SizedBox(width: 8),
+                  _resourceBox(
+                    Icons.diamond,
+                    const Color(0xFF65E8F0),
+                    game.crystal,
+                    'کریستال',
                   ),
                 ],
               ),
@@ -431,7 +433,6 @@ class GameScreen extends StatelessWidget {
                     },
                   ),
 
-                  // دکمه دروازه جزیره پنهان
                   ValueListenableBuilder<bool>(
                     valueListenable: game.northernClueFound,
                     builder: (context, clueFound, child) {
@@ -543,7 +544,7 @@ class GameScreen extends StatelessWidget {
       builder: (context, amount, child) {
         return Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: 14,
+            horizontal: 12,
             vertical: 10,
           ),
           decoration: BoxDecoration(
@@ -554,6 +555,7 @@ class GameScreen extends StatelessWidget {
             ),
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, color: color, size: 21),
               const SizedBox(width: 7),
