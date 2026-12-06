@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.35, 0.62, 0.82, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.75, 0.82, 0.9, 1)
+ambient_light_energy = 0.8
+
+[sub_resource type="PlaneMesh" id="WaterMesh"]
+size = Vector2(100, 100)
+
+[sub_resource type="StandardMaterial3D" id="WaterMaterial"]
+albedo_color = Color(0.04, 0.32, 0.55, 1)
+roughness = 0.25
+
+[sub_resource type="PlaneMesh" id="IslandMesh"]
+size = Vector2(35, 35)
+
+[node name="HENGAM" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.8, -0.5, 0)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Water" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("WaterMesh")
+surface_material_override/0 = SubResource("WaterMaterial")
+
+[node name="IslandBase" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0)
+mesh = SubResource("IslandMesh")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 12, 18)
+rotation = Vector3(-0.55, 0, 0)
+current = true
