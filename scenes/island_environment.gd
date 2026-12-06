@@ -70,7 +70,7 @@ func _create_beach() -> void:
 
 func _create_grass() -> void:
 	for i in range(grass_count):
-		var position := _random_position(12.5)
+		var random_pos := _random_position(12.5)
 
 		var patch := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
@@ -81,7 +81,7 @@ func _create_grass() -> void:
 		mesh.rings = 4
 
 		patch.mesh = mesh
-		patch.position = Vector3(position.x, 0.48, position.y)
+		patch.position = Vector3(random_pos.x, 0.48, random_pos.y)
 		patch.scale = Vector3(
 			rng.randf_range(0.7, 1.8),
 			1.0,
@@ -94,14 +94,16 @@ func _create_grass() -> void:
 
 func _create_palms() -> void:
 	for i in range(palm_count):
-		var position := _random_position(12.0)
-		_create_palm(Vector3(position.x, 0.35, position.y))
+		var random_pos := _random_position(12.0)
+		_create_palm(Vector3(random_pos.x, 0.35, random_pos.y))
 
 
 func _create_palm(position: Vector3) -> void:
-	var tree := Node3D.new()
+	var tree := StaticBody3D.new()
 	tree.position = position
 	tree.rotation.y = rng.randf_range(0.0, TAU)
+	tree.collision_layer = 1
+	tree.collision_mask = 1
 	add_child(tree)
 
 	var trunk := MeshInstance3D.new()
@@ -117,6 +119,16 @@ func _create_palm(position: Vector3) -> void:
 	trunk.rotation.z = rng.randf_range(-0.08, 0.08)
 	trunk.material_override = trunk_material
 	tree.add_child(trunk)
+
+	var trunk_collision := CollisionShape3D.new()
+	var trunk_shape := CylinderShape3D.new()
+
+	trunk_shape.radius = 0.27
+	trunk_shape.height = 3.8
+
+	trunk_collision.shape = trunk_shape
+	trunk_collision.position.y = 1.9
+	tree.add_child(trunk_collision)
 
 	for i in range(7):
 		var leaf := MeshInstance3D.new()
@@ -149,7 +161,20 @@ func _create_palm(position: Vector3) -> void:
 
 func _create_rocks() -> void:
 	for i in range(rock_count):
-		var position := _random_position(14.0)
+		var random_pos := _random_position(14.0)
+
+		var rock_body := StaticBody3D.new()
+		rock_body.position = Vector3(random_pos.x, 0.45, random_pos.y)
+		rock_body.rotation.y = rng.randf_range(0.0, TAU)
+		rock_body.collision_layer = 1
+		rock_body.collision_mask = 1
+		add_child(rock_body)
+
+		var rock_scale := Vector3(
+			rng.randf_range(0.3, 1.0),
+			rng.randf_range(0.35, 0.8),
+			rng.randf_range(0.3, 0.9)
+		)
 
 		var rock := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
@@ -160,16 +185,17 @@ func _create_rocks() -> void:
 		mesh.rings = 8
 
 		rock.mesh = mesh
-		rock.position = Vector3(position.x, 0.45, position.y)
-		rock.scale = Vector3(
-			rng.randf_range(0.3, 1.0),
-			rng.randf_range(0.35, 0.8),
-			rng.randf_range(0.3, 0.9)
-		)
-		rock.rotation.y = rng.randf_range(0.0, TAU)
+		rock.scale = rock_scale
 		rock.material_override = rock_material
+		rock_body.add_child(rock)
 
-		add_child(rock)
+		var rock_collision := CollisionShape3D.new()
+		var rock_shape := SphereShape3D.new()
+
+		rock_shape.radius = 0.75
+		rock_collision.shape = rock_shape
+		rock_collision.scale = rock_scale
+		rock_body.add_child(rock_collision)
 
 
 func _random_position(max_radius: float) -> Vector2:
