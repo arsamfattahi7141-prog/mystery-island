@@ -32,6 +32,26 @@ class MysteryIslandGame extends FlameGame {
   bool hiddenIslandEntered = false;
   bool crystalCollected = false;
 
+  // منابع اضافه جزیره
+  final List<bool> _extraWoodCollected = List.filled(4, false);
+  final List<bool> _extraStoneCollected = List.filled(4, false);
+
+  static const List<Offset> _woodPositions = [
+    Offset(130, 610),
+    Offset(75, 570),
+    Offset(285, 650),
+    Offset(320, 455),
+    Offset(145, 350),
+  ];
+
+  static const List<Offset> _stonePositions = [
+    Offset(305, 535),
+    Offset(65, 475),
+    Offset(160, 445),
+    Offset(315, 355),
+    Offset(95, 690),
+  ];
+
   bool _wasNearRuins = false;
   bool _wasNearGate = false;
   bool _wasNearReturnGate = false;
@@ -82,9 +102,27 @@ class MysteryIslandGame extends FlameGame {
         campfireBuilt = data['campfireBuilt'] == true;
         ruinsInspected = data['ruinsInspected'] == true;
         crystalCollected = data['crystalCollected'] == true;
+        hiddenIslandEntered = data['hiddenIslandEntered'] == true;
+
+        final savedWood = data['extraWoodCollected'];
+        if (savedWood is List) {
+          for (int i = 0;
+              i < math.min(savedWood.length, _extraWoodCollected.length);
+              i++) {
+            _extraWoodCollected[i] = savedWood[i] == true;
+          }
+        }
+
+        final savedStone = data['extraStoneCollected'];
+        if (savedStone is List) {
+          for (int i = 0;
+              i < math.min(savedStone.length, _extraStoneCollected.length);
+              i++) {
+            _extraStoneCollected[i] = savedStone[i] == true;
+          }
+        }
 
         northernClueFound.value = ruinsInspected;
-        hiddenIslandEntered = data['hiddenIslandEntered'] == true;
 
         final savedX = (data['playerX'] as num?)?.toDouble();
         final savedY = (data['playerY'] as num?)?.toDouble();
@@ -136,6 +174,8 @@ class MysteryIslandGame extends FlameGame {
         'ruinsInspected': ruinsInspected,
         'hiddenIslandEntered': hiddenIslandEntered,
         'crystalCollected': crystalCollected,
+        'extraWoodCollected': _extraWoodCollected,
+        'extraStoneCollected': _extraStoneCollected,
         'playerX': player.dx,
         'playerY': player.dy,
         'elapsed': elapsed,
@@ -435,27 +475,53 @@ class MysteryIslandGame extends FlameGame {
 
     bool collectedSomething = false;
 
+    // چوب اصلی
     if (!woodCollected &&
-        _distance(targetPlayer, const Offset(130, 610)) < 65) {
+        _distance(targetPlayer, _woodPositions[0]) < 65) {
       woodCollected = true;
       wood.value += 3;
-      _showMessage('۳ واحد چوب جمع‌آوری شد');
       collectedSomething = true;
+      _showMessage('۳ واحد چوب جمع‌آوری شد');
     }
 
+    // چوب‌های اضافه
+    for (int i = 0; i < _extraWoodCollected.length; i++) {
+      if (!_extraWoodCollected[i] &&
+          _distance(targetPlayer, _woodPositions[i + 1]) < 55) {
+        _extraWoodCollected[i] = true;
+        wood.value += 2;
+        collectedSomething = true;
+        _showMessage('۲ واحد چوب جمع‌آوری شد');
+        break;
+      }
+    }
+
+    // سنگ اصلی
     if (!stoneCollected &&
-        _distance(targetPlayer, const Offset(305, 535)) < 65) {
+        _distance(targetPlayer, _stonePositions[0]) < 65) {
       stoneCollected = true;
       stone.value += 2;
-      _showMessage('۲ واحد سنگ جمع‌آوری شد');
       collectedSomething = true;
+      _showMessage('۲ واحد سنگ جمع‌آوری شد');
+    }
+
+    // سنگ‌های اضافه
+    for (int i = 0; i < _extraStoneCollected.length; i++) {
+      if (!_extraStoneCollected[i] &&
+          _distance(targetPlayer, _stonePositions[i + 1]) < 55) {
+        _extraStoneCollected[i] = true;
+        stone.value += 2;
+        collectedSomething = true;
+        _showMessage('۲ واحد سنگ جمع‌آوری شد');
+        break;
+      }
     }
 
     if (collectedSomething) {
       _updateMission();
       _markDirty();
     } else {
-      _showMessage('منبعی در نزدیکی تو نیست');
+      _showMessage('به چوب یا سنگ نزدیک‌تر شو');
     }
   }
 
@@ -955,12 +1021,36 @@ class MysteryIslandGame extends FlameGame {
     );
   }
 
-  void _drawResources(Canvas canvas) {
-    if (!woodCollected) _drawWood(canvas, 130, 610);
-    if (!stoneCollected) _drawRock(canvas, 305, 535);
+  // -----------------------------
+  // منابع جزیره
+  // -----------------------------
 
-    _drawRock(canvas, 65, 475);
-    _drawRock(canvas, 160, 445);
+  void _drawResources(Canvas canvas) {
+    if (!woodCollected) {
+      _drawWood(canvas, _woodPositions[0].dx, _woodPositions[0].dy);
+    }
+
+    for (int i = 0; i < _extraWoodCollected.length; i++) {
+      if (!_extraWoodCollected[i]) {
+        final position = _woodPositions[i + 1];
+        _drawWood(canvas, position.dx, position.dy);
+      }
+    }
+
+    if (!stoneCollected) {
+      _drawRock(
+        canvas,
+        _stonePositions[0].dx,
+        _stonePositions[0].dy,
+      );
+    }
+
+    for (int i = 0; i < _extraStoneCollected.length; i++) {
+      if (!_extraStoneCollected[i]) {
+        final position = _stonePositions[i + 1];
+        _drawRock(canvas, position.dx, position.dy);
+      }
+    }
   }
 
   void _drawWood(Canvas canvas, double x, double y) {
@@ -1001,6 +1091,10 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFFC1D0B8),
     );
   }
+
+  // -----------------------------
+  // ساختمان‌ها
+  // -----------------------------
 
   void _drawBuildings(Canvas canvas) {
     if (cabinBuilt) _drawCabin(canvas, 105, 470);
@@ -1170,7 +1264,6 @@ class MysteryIslandGame extends FlameGame {
       _drawTree(canvas, tree[0], tree[1], tree[2]);
     }
 
-    // بنای مرکزی مرموز
     final ruinGlow = Paint()
       ..color = const Color(0xFF52E9D5).withValues(alpha: 0.25)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 25);
@@ -1206,14 +1299,12 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF8FFFF0),
     );
 
-    // کریستال باستانی
     if (!crystalCollected) {
       _drawAncientCrystal(canvas);
     } else {
       _drawCrystalBase(canvas);
     }
 
-    // دروازه بازگشت
     final returnGlow = Paint()
       ..color = const Color(0xFF46E9D5).withValues(alpha: 0.22)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
@@ -1228,7 +1319,6 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF5BE7D6),
     );
 
-    // سنگ‌های درخشان اطراف
     for (int i = 0; i < 9; i++) {
       final x = 85.0 + i * 27;
       final y = 525.0 + math.sin(elapsed * 2 + i) * 7;
