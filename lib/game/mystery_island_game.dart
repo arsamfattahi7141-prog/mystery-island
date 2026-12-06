@@ -8,12 +8,19 @@ class MysteryIslandGame extends FlameGame {
   final ValueNotifier<int> wood = ValueNotifier(0);
   final ValueNotifier<int> stone = ValueNotifier(0);
 
+  // پیام‌های مربوط به اتفاقات بازی
+  final ValueNotifier<String?> message = ValueNotifier(null);
+
   Offset player = const Offset(196, 470);
+  Offset targetPlayer = const Offset(196, 470);
 
   bool woodCollected = false;
   bool stoneCollected = false;
 
   double elapsed = 0;
+  double messageTimer = 0;
+
+  bool get isMoving => _distance(player, targetPlayer) > 0.8;
 
   @override
   Color backgroundColor() => const Color(0xFF075C68);
@@ -21,7 +28,27 @@ class MysteryIslandGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
+
     elapsed += dt;
+
+    // حرکت نرم شخصیت به سمت مقصد
+    final difference = targetPlayer - player;
+
+    if (difference.distance > 0.5) {
+      final amount = (dt * 9).clamp(0.0, 1.0);
+      player = player + difference * amount;
+    } else {
+      player = targetPlayer;
+    }
+
+    // محو شدن پیام بعد از چند ثانیه
+    if (messageTimer > 0) {
+      messageTimer -= dt;
+
+      if (messageTimer <= 0) {
+        message.value = null;
+      }
+    }
   }
 
   void movePlayer(Offset delta) {
@@ -30,23 +57,36 @@ class MysteryIslandGame extends FlameGame {
     final dx = delta.dx * 390 / size.x;
     final dy = delta.dy * 844 / size.y;
 
-    player = Offset(
-      (player.dx + dx).clamp(48.0, 342.0).toDouble(),
-      (player.dy + dy).clamp(155.0, 700.0).toDouble(),
+    targetPlayer = Offset(
+      (targetPlayer.dx + dx).clamp(48.0, 342.0).toDouble(),
+      (targetPlayer.dy + dy).clamp(155.0, 700.0).toDouble(),
     );
   }
 
   void collectNearby() {
+    bool collectedSomething = false;
+
     if (!woodCollected &&
-        _distance(player, const Offset(130, 610)) < 65) {
+        _distance(targetPlayer, const Offset(130, 610)) < 65) {
       woodCollected = true;
       wood.value += 3;
+      message.value = '۳ واحد چوب جمع‌آوری شد';
+      collectedSomething = true;
     }
 
     if (!stoneCollected &&
-        _distance(player, const Offset(305, 535)) < 65) {
+        _distance(targetPlayer, const Offset(305, 535)) < 65) {
       stoneCollected = true;
       stone.value += 2;
+      message.value = '۲ واحد سنگ جمع‌آوری شد';
+      collectedSomething = true;
+    }
+
+    if (collectedSomething) {
+      messageTimer = 2.5;
+    } else {
+      message.value = 'منبعی در نزدیکی تو نیست';
+      messageTimer = 2;
     }
   }
 
@@ -102,12 +142,9 @@ class MysteryIslandGame extends FlameGame {
       );
     }
 
-    final deepWater = Paint()
-      ..color = const Color(0xFF003D4A).withValues(alpha: 0.25);
-
     canvas.drawOval(
       const Rect.fromLTWH(15, 150, 360, 580),
-      deepWater,
+      Paint()..color = const Color(0xFF003D4A).withValues(alpha: 0.25),
     );
   }
 
@@ -181,11 +218,7 @@ class MysteryIslandGame extends FlameGame {
       final x = ((i * 47) % 350 + 20).toDouble();
       final y = ((i * 83) % 620 + 115).toDouble();
 
-      canvas.drawCircle(
-        Offset(x, y),
-        1.4,
-        sand,
-      );
+      canvas.drawCircle(Offset(x, y), 1.4, sand);
     }
 
     final foam = Paint()
@@ -379,45 +412,80 @@ class MysteryIslandGame extends FlameGame {
   }
 
   void _drawPlayer(Canvas canvas) {
+    // حرکت بالا و پایین بدن هنگام راه رفتن
+    final walking = isMoving;
+    final bob = walking ? math.sin(elapsed * 13) * 2.5 : 0.0;
+    final legSwing = walking ? math.sin(elapsed * 13) * 5 : 0.0;
+
+    final x = player.dx;
+    final y = player.dy + bob;
+
+    // سایه شخصیت
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(player.dx, player.dy + 15),
+        center: Offset(x, player.dy + 15),
         width: 38,
         height: 13,
       ),
       Paint()..color = const Color(0xFF183C32),
     );
 
+    // پاها
+    final legPaint = Paint()
+      ..color = const Color(0xFF182B40)
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawLine(
+      Offset(x - 6, y + 8),
+      Offset(x - 7 - legSwing, y + 18),
+      legPaint,
+    );
+
+    canvas.drawLine(
+      Offset(x + 6, y + 8),
+      Offset(x + 7 + legSwing, y + 18),
+      legPaint,
+    );
+
+    // بدن
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          player.dx - 13,
-          player.dy - 20,
-          27,
-          35,
-        ),
+        Rect.fromLTWH(x - 13, y - 20, 27, 35),
         const Radius.circular(9),
       ),
       Paint()..color = const Color(0xFF263B59),
     );
 
+    // جزئیات لباس
+    canvas.drawRect(
+      Rect.fromLTWH(x - 3, y - 15, 6, 25),
+      Paint()..color = const Color(0xFF456C80),
+    );
+
+    // سر
     canvas.drawCircle(
-      Offset(player.dx, player.dy - 26),
+      Offset(x, y - 26),
       13,
       Paint()..color = const Color(0xFFE9B98A),
     );
 
+    // مو
     canvas.drawArc(
-      Rect.fromLTWH(
-        player.dx - 13,
-        player.dy - 40,
-        26,
-        22,
-      ),
+      Rect.fromLTWH(x - 13, y - 40, 26, 22),
       math.pi,
       math.pi,
       false,
       Paint()..color = const Color(0xFF34251D),
+    );
+
+    // کوله‌پشتی
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x + 10, y - 12, 9, 19),
+        const Radius.circular(4),
+      ),
+      Paint()..color = const Color(0xFF9A693D),
     );
   }
 
