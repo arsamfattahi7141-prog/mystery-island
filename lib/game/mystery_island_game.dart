@@ -1,14 +1,17 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MysteryIslandGame extends FlameGame {
+  static const String _saveKey = 'hengam_save_v1';
+
   final ValueNotifier<int> wood = ValueNotifier(0);
   final ValueNotifier<int> stone = ValueNotifier(0);
   final ValueNotifier<String?> message = ValueNotifier(null);
 
-  // سیستم مأموریت
   final ValueNotifier<String> missionText =
       ValueNotifier('مأموریت: جمع‌آوری چوب و سنگ');
 
@@ -17,9 +20,11 @@ class MysteryIslandGame extends FlameGame {
   final ValueNotifier<bool> northernClueFound =
       ValueNotifier(false);
 
-  // وضعیت دکمه تعامل با خرابه‌ها
   final ValueNotifier<bool> canInteractWithRuins =
       ValueNotifier(false);
+
+  final ValueNotifier<String> timeLabel =
+      ValueNotifier('روز');
 
   Offset player = const Offset(196, 470);
   Offset targetPlayer = const Offset(196, 470);
@@ -35,38 +40,230 @@ class MysteryIslandGame extends FlameGame {
 
   double elapsed = 0;
   double messageTimer = 0;
+  double _saveTimer = 0;
+
+  bool _loaded = false;
+  bool _savePending = false;
+  bool _saving = false;
 
   bool get isMoving => _distance(player, targetPlayer) > 0.8;
+
+  // هر شبانه‌روز بازی ۴ دقیقه طول می‌کشد.
+  static const double dayLength = 240.0;
+
+  double get dayPhase => (elapsed % dayLength) / dayLength;
 
   @override
   Color backgroundColor() => const Color(0xFF075C68);
 
   @override
-  void update(double dt) {
-    super.update(dt);
+  Future<void> onLoad() async {
+    await super.onLoad();
+    await _loadGame();
+  }
 
-    elapsed += dt;
+  // -----------------------------
+  // ذخیره و بارگذاری بازی
+  // -----------------------------
 
-    final difference = targetPlayer - player;
+  Future<void> _loadGame() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_saveKey);
 
-    if (difference.distance > 0.5) {
-      final amount = (dt * 9).clamp(0.0, 1.0);
-      player = player + difference * amount;
-    } else {
-      player = targetPlayer;
+      if (raw != null) {
+        final data = jsonDecode(raw) as Map<String, dynamic>;
+
+        wood.value = (data['wood'] as num?)?.toInt() ?? 0;
+        stone.value = (data['stone'] as num?)?.toInt() ?? 0;
+
+        woodCollected = data['woodCollected'] == true;
+        stoneCollected = data['stoneCollected'] == true;
+
+        cabinBuilt = data['cabinBuilt'] == true;
+        campfireBuilt = data['campfireBuilt'] == true;
+
+        ruinsInspected = data['ruinsInspected'] == true;
+        northernClueFound.value = ruinsInspected;
+
+        final savedX = (data['playerX'] as num?)?.toDouble();
+        final savedY = (data['playerY'] as num?)?.toDouble();
+
+        if (savedX != null && savedY != null) {
+          player = Offset(
+            savedX.clamp(48.0, 342.0),
+            savedY.clamp(155.0, 700.0),
+          );
+          targetPlayer = player;
+        }
+
+        elapsed =
+            (data['elapsed'] as num?)?.toDouble() ?? 0;
+
+        _updateMission();
+        _updateTimeLabel();
+
+        _showMessage('ذخیره قبلی بازی بارگذاری شد');
+      } else {
+        _showMessage('به جزیره هنگام خوش آمدی!');
+      }
+    } catch (_) {
+      _showMessage('ذخیره قبلی قابل خواندن نبود؛ بازی از ابتدا شروع شد');
     }
 
-    // بررسی نزدیک‌شدن بازیکن به خرابه‌ها
-    _updateRuinsInteractionAvailability();
+    _loaded = true;
+  }
 
-    if (messageTimer > 0) {
-      messageTimer -= dt;
+  Future<void> _saveGame() async {
+    if (!_loaded || _saving) {
+      _savePending = true;
+      return;
+    }
 
-      if (messageTimer <= 0) {
-        message.value = null;
-      }
+    _saving = true;
+    _savePending = false;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final data = <String, dynamic>{
+        'wood': wood.value,
+        'stone': stone.value,
+        'woodCollected': woodCollected,
+        'stoneCollected': stoneCollected,
+        'cabinBuilt': cabinBuilt,
+        'campfireBuilt': campfireBuilt,
+        'ruinsInspected': ruinsInspected,
+        'playerX': player.dx,
+        'playerY': player.dy,
+        'elapsed': elapsed,
+      };
+
+      await prefs.setString(_saveKey, jsonEncode(data));
+    } catch (_) {
+      // اگر ذخیره با مشکل روبه‌رو شود، بازی متوقف نمی‌شود.
+    }
+
+    _saving = false;
+
+    if (_savePending) {
+      _saveGame();
     }
   }
+
+  void _markDirty() {
+    _savePending = true;
+  }
+
+  // -----------------------------
+  // چرخه شب و روز
+  // -----------------------------
+
+  void _updateTimeLabel() {
+    final phase = dayPhase;
+
+    if (phase < 0.20 || phase >= 0.82) {
+      timeLabel.value = 'شب';
+    } else if (phase < 0.32) {
+      timeLabel.value = 'طلوع';
+    } else if (phase < 0.68) {
+      timeLabel.value = 'روز';
+    } else {
+      timeLabel.value = 'غروب';
+    }
+  }
+
+  void _drawDayNight(Canvas canvas) {
+    final phase = dayPhase;
+
+    final night = (
+      1 + math.cos((phase - 0.5) * math.pi * 2)
+    ) / 2;
+
+    final darkness = night * 0.36;
+
+    if (darkness > 0.01) {
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 390, 844),
+        Paint()
+          ..color = Color.fromRGBO(
+            5,
+            12,
+            48,
+            darkness,
+          ),
+      );
+    }
+
+    // رنگ گرم هنگام طلوع و غروب
+    final sunsetDistance = math.min(
+      (phase - 0.25).abs(),
+      (phase - 0.75).abs(),
+    );
+
+    final sunsetStrength = (
+      1 - (sunsetDistance / 0.13)
+    ).clamp(0.0, 1.0);
+
+    if (sunsetStrength > 0) {
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 390, 844),
+        Paint()
+          ..color = Color.fromRGBO(
+            255,
+            115,
+            65,
+            sunsetStrength * 0.12,
+          ),
+      );
+    }
+
+    // ستاره‌ها در شب
+    if (night > 0.35) {
+      final starPaint = Paint()
+        ..color = Colors.white.withValues(
+          alpha: ((night - 0.35) / 0.65).clamp(0.0, 0.8),
+        );
+
+      for (int i = 0; i < 38; i++) {
+        final x = ((i * 97 + 23) % 390).toDouble();
+        final y = ((i * 61 + 17) % 260).toDouble();
+
+        final twinkle =
+            1.0 + math.sin(elapsed * 2 + i) * 0.5;
+
+        canvas.drawCircle(
+          Offset(x, y),
+          1.1 * twinkle,
+          starPaint,
+        );
+      }
+    }
+
+    // هاله ماه
+    if (night > 0.45) {
+      final moonPaint = Paint()
+        ..color = const Color(0xFFDCEBFF).withValues(
+          alpha: (night * 0.85).clamp(0.0, 0.85),
+        );
+
+      canvas.drawCircle(
+        const Offset(320, 95),
+        17,
+        moonPaint,
+      );
+
+      canvas.drawCircle(
+        const Offset(326, 89),
+        15,
+        Paint()..color = const Color(0xFF075C68),
+      );
+    }
+  }
+
+  // -----------------------------
+  // حرکت بازیکن
+  // -----------------------------
 
   void movePlayer(Offset delta) {
     if (size.x <= 0 || size.y <= 0) return;
@@ -78,6 +275,8 @@ class MysteryIslandGame extends FlameGame {
       (targetPlayer.dx + dx).clamp(48.0, 342.0).toDouble(),
       (targetPlayer.dy + dy).clamp(155.0, 700.0).toDouble(),
     );
+
+    _markDirty();
   }
 
   void _showMessage(String text) {
@@ -85,7 +284,10 @@ class MysteryIslandGame extends FlameGame {
     messageTimer = 2.5;
   }
 
-  // به‌روزرسانی وضعیت مأموریت
+  // -----------------------------
+  // مأموریت
+  // -----------------------------
+
   void _updateMission() {
     if (!woodCollected || !stoneCollected) {
       missionProgress.value = 0;
@@ -109,7 +311,10 @@ class MysteryIslandGame extends FlameGame {
     missionText.value = 'مأموریت اول با موفقیت انجام شد!';
   }
 
-  // بررسی فاصله بازیکن تا خرابه‌ها
+  // -----------------------------
+  // تعامل با خرابه‌ها
+  // -----------------------------
+
   void _updateRuinsInteractionAvailability() {
     if (!cabinBuilt || ruinsInspected) {
       canInteractWithRuins.value = false;
@@ -130,7 +335,6 @@ class MysteryIslandGame extends FlameGame {
     _wasNearRuins = isNear;
   }
 
-  // تعامل واقعی با خرابه‌های شمالی
   void interactWithRuins() {
     if (!cabinBuilt) {
       _showMessage('اول باید پناهگاه خودت را بسازی');
@@ -154,14 +358,18 @@ class MysteryIslandGame extends FlameGame {
     canInteractWithRuins.value = false;
 
     _updateMission();
+    _markDirty();
 
-    // پیام داستانی سرنخ اول
     _showMessage(
       'روی سنگ نوشته شده: «نور، راه جزیره پنهان را نشان می‌دهد...»',
     );
 
     messageTimer = 5.0;
   }
+
+  // -----------------------------
+  // جمع‌آوری منابع
+  // -----------------------------
 
   void collectNearby() {
     bool collectedSomething = false;
@@ -186,10 +394,15 @@ class MysteryIslandGame extends FlameGame {
 
     if (collectedSomething) {
       _updateMission();
+      _markDirty();
     } else {
       _showMessage('منبعی در نزدیکی تو نیست');
     }
   }
+
+  // -----------------------------
+  // ساخت‌وساز
+  // -----------------------------
 
   void buildCabin() {
     if (cabinBuilt) {
@@ -208,6 +421,7 @@ class MysteryIslandGame extends FlameGame {
     cabinBuilt = true;
 
     _updateMission();
+    _markDirty();
 
     _showMessage('کلبه ساخته شد! حالا خرابه‌های شمالی را پیدا کن');
   }
@@ -226,7 +440,51 @@ class MysteryIslandGame extends FlameGame {
     wood.value -= 2;
     campfireBuilt = true;
 
+    _markDirty();
+
     _showMessage('آتش روشن شد!');
+  }
+
+  // -----------------------------
+  // به‌روزرسانی بازی
+  // -----------------------------
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+
+    elapsed += dt;
+    _saveTimer += dt;
+
+    _updateTimeLabel();
+
+    final difference = targetPlayer - player;
+
+    if (difference.distance > 0.5) {
+      final amount = (dt * 9).clamp(0.0, 1.0);
+      player = player + difference * amount;
+    } else {
+      player = targetPlayer;
+    }
+
+    _updateRuinsInteractionAvailability();
+
+    if (messageTimer > 0) {
+      messageTimer -= dt;
+
+      if (messageTimer <= 0) {
+        message.value = null;
+      }
+    }
+
+    // ذخیره دوره‌ای موقعیت و زمان بازی
+    if (_saveTimer >= 8) {
+      _saveTimer = 0;
+
+      if (_loaded) {
+        _saveGame();
+      }
+    }
   }
 
   double _distance(Offset a, Offset b) {
@@ -235,6 +493,10 @@ class MysteryIslandGame extends FlameGame {
       math.pow(a.dy - b.dy, 2),
     );
   }
+
+  // -----------------------------
+  // رسم صحنه
+  // -----------------------------
 
   @override
   void render(Canvas canvas) {
@@ -254,6 +516,7 @@ class MysteryIslandGame extends FlameGame {
     _drawBuildings(canvas);
     _drawPlayer(canvas);
     _drawAtmosphere(canvas);
+    _drawDayNight(canvas);
 
     canvas.restore();
   }
@@ -498,7 +761,6 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF49C7B1),
     );
 
-    // درخشش نشانه پس از بررسی خرابه‌ها
     if (northernClueFound.value) {
       final clueGlow = Paint()
         ..color = const Color(0xFF49E6D0).withValues(alpha: 0.3)
