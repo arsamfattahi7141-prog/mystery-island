@@ -30,17 +30,25 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check Flutter
-        run: flutter --version
+      - name: Create Android project
+        run: flutter create --platforms=android --project-name mystery_island --org com.avajlab build_project
+
+      - name: Copy game source
+        run: |
+          cp pubspec.yaml build_project/pubspec.yaml
+          rm -rf build_project/lib
+          cp -R lib build_project/lib
 
       - name: Get dependencies
+        working-directory: build_project
         run: flutter pub get
 
       - name: Build APK
+        working-directory: build_project
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: mystery-island-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build_project/build/app/outputs/flutter-apk/app-release.apk
