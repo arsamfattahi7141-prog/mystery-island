@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 class MysteryIslandGame extends FlameGame {
   final ValueNotifier<int> wood = ValueNotifier(0);
   final ValueNotifier<int> stone = ValueNotifier(0);
-
-  // پیام‌های مربوط به اتفاقات بازی
   final ValueNotifier<String?> message = ValueNotifier(null);
 
   Offset player = const Offset(196, 470);
@@ -16,6 +14,9 @@ class MysteryIslandGame extends FlameGame {
 
   bool woodCollected = false;
   bool stoneCollected = false;
+
+  bool cabinBuilt = false;
+  bool campfireBuilt = false;
 
   double elapsed = 0;
   double messageTimer = 0;
@@ -31,7 +32,6 @@ class MysteryIslandGame extends FlameGame {
 
     elapsed += dt;
 
-    // حرکت نرم شخصیت به سمت مقصد
     final difference = targetPlayer - player;
 
     if (difference.distance > 0.5) {
@@ -41,7 +41,6 @@ class MysteryIslandGame extends FlameGame {
       player = targetPlayer;
     }
 
-    // محو شدن پیام بعد از چند ثانیه
     if (messageTimer > 0) {
       messageTimer -= dt;
 
@@ -63,6 +62,11 @@ class MysteryIslandGame extends FlameGame {
     );
   }
 
+  void _showMessage(String text) {
+    message.value = text;
+    messageTimer = 2.5;
+  }
+
   void collectNearby() {
     bool collectedSomething = false;
 
@@ -70,7 +74,7 @@ class MysteryIslandGame extends FlameGame {
         _distance(targetPlayer, const Offset(130, 610)) < 65) {
       woodCollected = true;
       wood.value += 3;
-      message.value = '۳ واحد چوب جمع‌آوری شد';
+      _showMessage('۳ واحد چوب جمع‌آوری شد');
       collectedSomething = true;
     }
 
@@ -78,16 +82,48 @@ class MysteryIslandGame extends FlameGame {
         _distance(targetPlayer, const Offset(305, 535)) < 65) {
       stoneCollected = true;
       stone.value += 2;
-      message.value = '۲ واحد سنگ جمع‌آوری شد';
+      _showMessage('۲ واحد سنگ جمع‌آوری شد');
       collectedSomething = true;
     }
 
-    if (collectedSomething) {
-      messageTimer = 2.5;
-    } else {
-      message.value = 'منبعی در نزدیکی تو نیست';
-      messageTimer = 2;
+    if (!collectedSomething) {
+      _showMessage('منبعی در نزدیکی تو نیست');
     }
+  }
+
+  void buildCabin() {
+    if (cabinBuilt) {
+      _showMessage('کلبه قبلاً ساخته شده است');
+      return;
+    }
+
+    if (wood.value < 3 || stone.value < 2) {
+      _showMessage('برای ساخت کلبه ۳ چوب و ۲ سنگ لازم است');
+      return;
+    }
+
+    wood.value -= 3;
+    stone.value -= 2;
+    cabinBuilt = true;
+
+    _showMessage('کلبه ساخته شد!');
+  }
+
+  void buildCampfire() {
+    if (campfireBuilt) {
+      _showMessage('آتش قبلاً ساخته شده است');
+      return;
+    }
+
+    if (wood.value < 2) {
+      _showMessage('برای ساخت آتش ۲ چوب لازم است');
+      return;
+    }
+
+    wood.value -= 2;
+    campfireBuilt = true;
+
+    _showMessage('آتش روشن شد!');
   }
 
   double _distance(Offset a, Offset b) {
@@ -112,6 +148,7 @@ class MysteryIslandGame extends FlameGame {
     _drawForest(canvas);
     _drawRuins(canvas);
     _drawResources(canvas);
+    _drawBuildings(canvas);
     _drawPlayer(canvas);
     _drawAtmosphere(canvas);
 
@@ -411,8 +448,134 @@ class MysteryIslandGame extends FlameGame {
     );
   }
 
+  void _drawBuildings(Canvas canvas) {
+    if (cabinBuilt) {
+      _drawCabin(canvas, 105, 470);
+    }
+
+    if (campfireBuilt) {
+      _drawCampfire(canvas, 245, 565);
+    }
+  }
+
+  void _drawCabin(Canvas canvas, double x, double y) {
+    // سایه کلبه
+    canvas.drawOval(
+      Rect.fromLTWH(x - 35, y + 32, 105, 18),
+      Paint()..color = const Color(0xFF183D2B).withValues(alpha: 0.5),
+    );
+
+    // بدنه
+    canvas.drawRect(
+      Rect.fromLTWH(x - 25, y, 85, 43),
+      Paint()..color = const Color(0xFF9A673F),
+    );
+
+    // خطوط چوب
+    final woodLine = Paint()
+      ..color = const Color(0xFF634126)
+      ..strokeWidth = 3;
+
+    for (int i = 1; i < 5; i++) {
+      canvas.drawLine(
+        Offset(x - 25, y + i * 8.0),
+        Offset(x + 60, y + i * 8.0),
+        woodLine,
+      );
+    }
+
+    // سقف
+    final roof = Path()
+      ..moveTo(x - 35, y + 3)
+      ..lineTo(x + 17, y - 38)
+      ..lineTo(x + 70, y + 3)
+      ..close();
+
+    canvas.drawPath(
+      roof,
+      Paint()..color = const Color(0xFF553D32),
+    );
+
+    canvas.drawPath(
+      roof,
+      Paint()
+        ..color = const Color(0xFFB27B4B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+
+    // در
+    canvas.drawRect(
+      Rect.fromLTWH(x + 7, y + 15, 20, 28),
+      Paint()..color = const Color(0xFF493329),
+    );
+
+    canvas.drawCircle(
+      Offset(x + 23, y + 29),
+      2,
+      Paint()..color = const Color(0xFFFFD37C),
+    );
+  }
+
+  void _drawCampfire(Canvas canvas, double x, double y) {
+    final glow = Paint()
+      ..color = const Color(0xFFFF8C32).withValues(alpha: 0.22)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20);
+
+    canvas.drawCircle(
+      Offset(x, y),
+      38 + math.sin(elapsed * 5) * 3,
+      glow,
+    );
+
+    final woodPaint = Paint()
+      ..color = const Color(0xFF704329)
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawLine(
+      Offset(x - 16, y + 9),
+      Offset(x + 16, y - 5),
+      woodPaint,
+    );
+
+    canvas.drawLine(
+      Offset(x - 15, y - 5),
+      Offset(x + 15, y + 9),
+      woodPaint,
+    );
+
+    final flameHeight = 24 + math.sin(elapsed * 9) * 4;
+
+    final flame = Path()
+      ..moveTo(x, y - flameHeight)
+      ..quadraticBezierTo(
+        x + 17, y - 8,
+        x + 5, y + 7,
+      )
+      ..quadraticBezierTo(
+        x, y + 12,
+        x - 5, y + 7,
+      )
+      ..quadraticBezierTo(
+        x - 17, y - 8,
+        x, y - flameHeight,
+      )
+      ..close();
+
+    canvas.drawPath(
+      flame,
+      Paint()..color = const Color(0xFFFFA52E),
+    );
+
+    canvas.drawCircle(
+      Offset(x, y - 7),
+      6,
+      Paint()..color = const Color(0xFFFFE69A),
+    );
+  }
+
   void _drawPlayer(Canvas canvas) {
-    // حرکت بالا و پایین بدن هنگام راه رفتن
     final walking = isMoving;
     final bob = walking ? math.sin(elapsed * 13) * 2.5 : 0.0;
     final legSwing = walking ? math.sin(elapsed * 13) * 5 : 0.0;
@@ -420,7 +583,6 @@ class MysteryIslandGame extends FlameGame {
     final x = player.dx;
     final y = player.dy + bob;
 
-    // سایه شخصیت
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(x, player.dy + 15),
@@ -430,7 +592,6 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF183C32),
     );
 
-    // پاها
     final legPaint = Paint()
       ..color = const Color(0xFF182B40)
       ..strokeWidth = 7
@@ -448,7 +609,6 @@ class MysteryIslandGame extends FlameGame {
       legPaint,
     );
 
-    // بدن
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(x - 13, y - 20, 27, 35),
@@ -457,20 +617,17 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF263B59),
     );
 
-    // جزئیات لباس
     canvas.drawRect(
       Rect.fromLTWH(x - 3, y - 15, 6, 25),
       Paint()..color = const Color(0xFF456C80),
     );
 
-    // سر
     canvas.drawCircle(
       Offset(x, y - 26),
       13,
       Paint()..color = const Color(0xFFE9B98A),
     );
 
-    // مو
     canvas.drawArc(
       Rect.fromLTWH(x - 13, y - 40, 26, 22),
       math.pi,
@@ -479,7 +636,6 @@ class MysteryIslandGame extends FlameGame {
       Paint()..color = const Color(0xFF34251D),
     );
 
-    // کوله‌پشتی
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(x + 10, y - 12, 9, 19),
