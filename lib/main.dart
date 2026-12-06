@@ -1,3 +1,4 @@
+
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -230,6 +231,15 @@ class GameScreen extends StatelessWidget {
     required this.game,
   });
 
+  void _moveToPortal() {
+    if (game.size.x <= 0 || game.size.y <= 0) return;
+
+    final dx = (195 - game.targetPlayer.dx) * game.size.x / 390;
+    final dy = (175 - game.targetPlayer.dy) * game.size.y / 844;
+
+    game.movePlayer(Offset(dx, dy));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -416,6 +426,26 @@ class GameScreen extends StatelessWidget {
                           label: 'بررسی خرابه‌ها',
                           color: const Color(0xFF167F78),
                           onPressed: game.interactWithRuins,
+                        ),
+                      );
+                    },
+                  ),
+
+                  // دکمه دروازه جزیره پنهان
+                  ValueListenableBuilder<bool>(
+                    valueListenable: game.northernClueFound,
+                    builder: (context, clueFound, child) {
+                      if (!clueFound) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: _actionButton(
+                          icon: Icons.auto_awesome,
+                          label: 'رفتن به دروازه نورانی',
+                          color: const Color(0xFF6856A8),
+                          onPressed: _moveToPortal,
                         ),
                       );
                     },
