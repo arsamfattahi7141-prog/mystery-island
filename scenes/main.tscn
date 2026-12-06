@@ -1,6 +1,7 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -23,6 +24,7 @@ size = Vector2(35, 35)
 size = Vector3(35, 1, 35)
 
 [node name="HENGAM" type="Node3D"]
+script = ExtResource("1_main")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
@@ -47,5 +49,5 @@ mesh = SubResource("IslandMesh")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Island"]
 shape = SubResource("IslandCollision")
 
-[node name="Player" parent="." instance=ExtResource("1_player")]
+[node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.3, 0)
