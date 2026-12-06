@@ -1,4 +1,3 @@
-
 extends Node3D
 
 var stone_material: StandardMaterial3D
@@ -9,6 +8,7 @@ var moss_material: StandardMaterial3D
 func _ready() -> void:
 	_create_materials()
 	_create_foundation()
+	_create_stairs()
 	_create_pillars()
 	_create_walls()
 	_create_entrance()
@@ -33,25 +33,22 @@ func _create_box(
 	object_name: String,
 	position: Vector3,
 	box_size: Vector3,
-	material: Material,
-	rotation_y: float = 0.0
-) -> MeshInstance3D:
+	material: Material
+) -> void:
 	var body := StaticBody3D.new()
 	body.name = object_name + "_Body"
 	body.position = position
-	body.rotation.y = rotation_y
 	body.collision_layer = 1
 	body.collision_mask = 1
 	parent.add_child(body)
 
-	var object := MeshInstance3D.new()
+	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-
 	mesh.size = box_size
-	object.name = object_name
-	object.mesh = mesh
-	object.material_override = material
-	body.add_child(object)
+	mesh_instance.name = object_name
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
 
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -59,14 +56,8 @@ func _create_box(
 	collision.shape = shape
 	body.add_child(collision)
 
-	return object
 
-
-func _create_pillar(
-	object_name: String,
-	position: Vector3,
-	index: int
-) -> void:
+func _create_pillar(object_name: String, position: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = object_name + "_Body"
 	body.position = position
@@ -76,12 +67,10 @@ func _create_pillar(
 
 	var pillar := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
-
 	mesh.top_radius = 0.35
 	mesh.bottom_radius = 0.45
 	mesh.height = 3.2
 	mesh.radial_segments = 8
-
 	pillar.name = object_name
 	pillar.mesh = mesh
 	pillar.material_override = stone_material
@@ -113,6 +102,24 @@ func _create_foundation() -> void:
 	)
 
 
+func _create_stairs() -> void:
+	var step_count := 4
+	var step_depth := 0.65
+	var step_height := 0.15
+
+	for i in range(step_count):
+		var height := step_height * float(i + 1)
+		var z_position := 3.5 + step_depth * float(i)
+
+		_create_box(
+			self,
+			"EntranceStep_%d" % i,
+			Vector3(0, 0.25 + height / 2.0, z_position),
+			Vector3(3.0, height, step_depth),
+			dark_stone_material
+		)
+
+
 func _create_pillars() -> void:
 	var positions := [
 		Vector3(-3, 1.9, -2.5),
@@ -122,11 +129,7 @@ func _create_pillars() -> void:
 	]
 
 	for i in range(positions.size()):
-		_create_pillar(
-			"AncientPillar_%d" % i,
-			positions[i],
-			i
-		)
+		_create_pillar("AncientPillar_%d" % i, positions[i])
 
 		_create_box(
 			self,
@@ -159,8 +162,7 @@ func _create_walls() -> void:
 		"RightBrokenWall",
 		Vector3(3.2, 1.0, 0.8),
 		Vector3(0.35, 1.2, 3.0),
-		stone_material,
-		0.12
+		stone_material
 	)
 
 
