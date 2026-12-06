@@ -9,7 +9,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ]);
 
   await SystemChrome.setEnabledSystemUIMode(
@@ -75,115 +76,126 @@ class _HengamMenuState extends State<HengamMenu> {
           ),
 
           Positioned(
-            top: 100,
-            left: -50,
+            top: 50,
+            left: 80,
             child: _glow(230, const Color(0xFF00D6C9)),
           ),
 
           Positioned(
-            bottom: 100,
-            right: -70,
+            bottom: 20,
+            right: 70,
             child: _glow(250, const Color(0xFF176D58)),
           ),
 
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 28,
-                vertical: 24,
+                horizontal: 45,
+                vertical: 18,
               ),
-              child: Column(
+              child: Row(
                 children: [
-                  const Spacer(),
-
-                  const Icon(
-                    Icons.landscape,
-                    size: 78,
-                    color: Color(0xFF77D8BD),
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  const Text(
-                    'HENGAM',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 43,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 7,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  const Text(
-                    'THE MYSTERIOUS ISLAND',
-                    style: TextStyle(
-                      color: Color(0xFF9BCBC0),
-                      fontSize: 12,
-                      letterSpacing: 3,
-                    ),
-                  ),
-
-                  const SizedBox(height: 55),
-
-                  const Text(
-                    'جزیره منتظر کشف رازهای توست...',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 16,
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 58,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          started = true;
-                        });
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF36B99A),
-                        foregroundColor: const Color(0xFF06251F),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.landscape,
+                          size: 75,
+                          color: Color(0xFF77D8BD),
                         ),
-                      ),
-                      child: const Text(
-                        'شروع ماجراجویی',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
+                        const SizedBox(height: 10),
+                        const Text(
+                          'HENGAM',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 43,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 7,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'THE MYSTERIOUS ISLAND',
+                          style: TextStyle(
+                            color: Color(0xFF9BCBC0),
+                            fontSize: 12,
+                            letterSpacing: 3,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(width: 30),
 
-                  const Text(
-                    'نسخه آزمایشی 0.1.0',
-                    style: TextStyle(
-                      color: Colors.white38,
-                      fontSize: 11,
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  const Text(
-                    'A GAME BY AVAJ.LAB',
-                    style: TextStyle(
-                      color: Colors.white38,
-                      letterSpacing: 2,
-                      fontSize: 10,
+                  Expanded(
+                    flex: 4,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          'جزیره منتظر کشف رازهای توست...',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 25),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 55,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                started = true;
+                              });
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF36B99A),
+                              foregroundColor: const Color(0xFF06251F),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: const Text(
+                              'شروع ماجراجویی',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'نسخه آزمایشی 0.1.0',
+                          style: TextStyle(
+                            color: Colors.white38,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+
+          const Positioned(
+            bottom: 12,
+            left: 0,
+            right: 0,
+            child: Text(
+              'A GAME BY AVAJ.LAB',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white38,
+                letterSpacing: 2,
+                fontSize: 10,
               ),
             ),
           ),
