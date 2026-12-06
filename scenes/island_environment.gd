@@ -1,3 +1,4 @@
+
 extends Node3D
 
 @export var island_radius: float = 15.0
@@ -39,31 +40,27 @@ func _material(color: Color) -> StandardMaterial3D:
 
 
 func _create_beach() -> void:
+	# سطح شن دایره‌ای و تخت؛ بالای آن با برخورد زمین هماهنگ است.
 	var beach := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	mesh.radial_segments = 48
-	mesh.rings = 24
-
-	beach.mesh = mesh
-	beach.scale = Vector3(17.5, 0.45, 17.5)
-	beach.position.y = -0.15
+	var beach_mesh := CylinderMesh.new()
+	beach_mesh.top_radius = 17.5
+	beach_mesh.bottom_radius = 17.5
+	beach_mesh.height = 0.9
+	beach_mesh.radial_segments = 64
+	beach.mesh = beach_mesh
+	beach.position.y = -0.2
 	beach.material_override = sand_material
 	add_child(beach)
 
+	# لایه چمن نازک روی شن؛ سطح بالایی دقیقاً در ارتفاع 0.25 قرار می‌گیرد.
 	var center_grass := MeshInstance3D.new()
-	var grass_mesh := SphereMesh.new()
-
-	grass_mesh.radius = 1.0
-	grass_mesh.height = 2.0
-	grass_mesh.radial_segments = 48
-	grass_mesh.rings = 24
-
+	var grass_mesh := CylinderMesh.new()
+	grass_mesh.top_radius = 14.5
+	grass_mesh.bottom_radius = 14.5
+	grass_mesh.height = 0.05
+	grass_mesh.radial_segments = 64
 	center_grass.mesh = grass_mesh
-	center_grass.scale = Vector3(14.5, 0.35, 14.5)
-	center_grass.position.y = 0.15
+	center_grass.position.y = 0.225
 	center_grass.material_override = grass_material
 	add_child(center_grass)
 
@@ -74,28 +71,26 @@ func _create_grass() -> void:
 
 		var patch := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
-
 		mesh.radius = 0.35
 		mesh.height = 0.25
 		mesh.radial_segments = 8
 		mesh.rings = 4
 
 		patch.mesh = mesh
-		patch.position = Vector3(random_pos.x, 0.48, random_pos.y)
+		patch.position = Vector3(random_pos.x, 0.36, random_pos.y)
 		patch.scale = Vector3(
 			rng.randf_range(0.7, 1.8),
 			1.0,
 			rng.randf_range(0.7, 1.8)
 		)
 		patch.material_override = grass_material
-
 		add_child(patch)
 
 
 func _create_palms() -> void:
 	for i in range(palm_count):
 		var random_pos := _random_position(12.0)
-		_create_palm(Vector3(random_pos.x, 0.35, random_pos.y))
+		_create_palm(Vector3(random_pos.x, 0.25, random_pos.y))
 
 
 func _create_palm(position: Vector3) -> void:
@@ -108,7 +103,6 @@ func _create_palm(position: Vector3) -> void:
 
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-
 	trunk_mesh.top_radius = 0.16
 	trunk_mesh.bottom_radius = 0.27
 	trunk_mesh.height = 3.8
@@ -122,10 +116,8 @@ func _create_palm(position: Vector3) -> void:
 
 	var trunk_collision := CollisionShape3D.new()
 	var trunk_shape := CylinderShape3D.new()
-
 	trunk_shape.radius = 0.27
 	trunk_shape.height = 3.8
-
 	trunk_collision.shape = trunk_shape
 	trunk_collision.position.y = 1.9
 	tree.add_child(trunk_collision)
@@ -133,7 +125,6 @@ func _create_palm(position: Vector3) -> void:
 	for i in range(7):
 		var leaf := MeshInstance3D.new()
 		var leaf_mesh := SphereMesh.new()
-
 		leaf_mesh.radius = 1.0
 		leaf_mesh.height = 0.35
 		leaf_mesh.radial_segments = 12
@@ -145,12 +136,10 @@ func _create_palm(position: Vector3) -> void:
 		leaf.rotation.z = rng.randf_range(-0.35, 0.35)
 		leaf.scale = Vector3(1.7, 0.45, 0.38)
 		leaf.material_override = leaf_material
-
 		tree.add_child(leaf)
 
 	var crown := MeshInstance3D.new()
 	var crown_mesh := SphereMesh.new()
-
 	crown_mesh.radius = 0.32
 	crown_mesh.height = 0.5
 	crown.mesh = crown_mesh
@@ -164,7 +153,7 @@ func _create_rocks() -> void:
 		var random_pos := _random_position(14.0)
 
 		var rock_body := StaticBody3D.new()
-		rock_body.position = Vector3(random_pos.x, 0.45, random_pos.y)
+		rock_body.position = Vector3(random_pos.x, 0.25, random_pos.y)
 		rock_body.rotation.y = rng.randf_range(0.0, TAU)
 		rock_body.collision_layer = 1
 		rock_body.collision_mask = 1
@@ -178,7 +167,6 @@ func _create_rocks() -> void:
 
 		var rock := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
-
 		mesh.radius = 1.0
 		mesh.height = 1.5
 		mesh.radial_segments = 12
@@ -191,7 +179,6 @@ func _create_rocks() -> void:
 
 		var rock_collision := CollisionShape3D.new()
 		var rock_shape := SphereShape3D.new()
-
 		rock_shape.radius = 0.75
 		rock_collision.shape = rock_shape
 		rock_collision.scale = rock_scale
