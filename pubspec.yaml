@@ -1,4 +1,3 @@
-
 name: hengam
 description: HENGAM - The Mysterious Island
 publish_to: 'none'
@@ -12,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   flame: ^1.38.2
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:
