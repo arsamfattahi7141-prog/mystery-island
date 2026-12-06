@@ -1,4 +1,3 @@
-
 name: Build HENGAM APK
 
 on:
@@ -42,6 +41,60 @@ jobs:
         run: |
           sed -i 's/android:label="[^"]*"/android:label="HENGAM"/' build_project/android/app/src/main/AndroidManifest.xml
 
+      - name: Configure permanent release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > build_project/android/app/hengam-release.jks
+          chmod 600 build_project/android/app/hengam-release.jks
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("build_project/android/app/build.gradle.kts")
+          if not path.exists():
+              raise SystemExit("build.gradle.kts not found")
+
+          content = path.read_text()
+
+          signing_block = """    signingConfigs {
+                  create("release") {
+                      keyAlias = System.getenv("KEY_ALIAS")
+                      keyPassword = System.getenv("KEYSTORE_PASSWORD")
+                      storeFile = file("hengam-release.jks")
+                      storePassword = System.getenv("KEYSTORE_PASSWORD")
+                  }
+              }
+
+          """
+
+          marker = "    buildTypes {"
+
+          if content.count(marker) != 1:
+              raise SystemExit("Could not locate buildTypes safely")
+
+          if 'create("release")' not in content:
+              content = content.replace(marker, signing_block + marker, 1)
+
+          debug_line = 'signingConfig = signingConfigs.getByName("debug")'
+          release_line = 'signingConfig = signingConfigs.getByName("release")'
+
+          if debug_line in content:
+              content = content.replace(debug_line, release_line, 1)
+          elif release_line not in content:
+              raise SystemExit("Could not configure release signing")
+
+          path.write_text(content)
+          PY
+
       - name: Get dependencies
         working-directory: build_project
         run: flutter pub get
@@ -50,9 +103,16 @@ jobs:
         working-directory: build_project
         run: dart run flutter_launcher_icons
 
-      - name: Build APK
+      - name: Build signed APK
         working-directory: build_project
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: flutter build apk --release
+
+      - name: Verify APK signature
+        run: |
+          apksigner verify --verbose build_project/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Rename APK
         run: cp build_project/build/app/outputs/flutter-apk/app-release.apk build_project/build/app/outputs/flutter-apk/HENGAM.apk
